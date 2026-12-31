@@ -326,6 +326,8 @@ function doVote(s) {
   vows(s, (p, x) => s.sub[p.id].v === (x === 'evet'));
   s.out = { id: uid(), y, n, pass: y > n, veto: false }; phase(s, 'result');
 }
+// Kamulaştırmada gidecek şehir: en ucuzu.
+export const kamuCity = (s, id) => cities(s, id).sort((a, b) => value(s, a) - value(s, b))[0];
 function applyLaw(s) {
   const { k, x } = s.law, A = alive(s), c = P(s, s.consul), t = x && P(s, x);
   if ((s.out.veto || !s.out.pass) && !c.dead) { c.rep--; tell(c, 'Yasan geçmedi: −1 itibar.'); }
@@ -335,10 +337,10 @@ function applyLaw(s) {
     log(s, `${lawText(s, s.law)} kabul edildi (${s.out.y} evet, ${s.out.n} hayır).`);
     if (!c.dead) { c.rep += 2; c.st.law++; }
     const rich = [...A].sort((a, b) => b.cash - a.cash), nx = s.round + 1;
-    if (k === 'zengin') { const a = rich[0], b = rich.at(-1); if (a !== b) { charge(s, a, 200, b); log(s, `${a.name}, ${b.name} oyuncusuna 200 altın ödüyor.`); tell(a, `En zengin sendin: ${b.name} oyuncusuna 200 altın ödedin.`, 1); tell(b, `En fakir sendin: ${a.name} sana 200 altın ödedi.`, 1); } }
+    if (k === 'zengin') { const a = rich[0], b = rich.at(-1); if (a !== b) { charge(s, a, 200, b); log(s, `${a.name}, ${b.name} oyuncusuna 200 altın ödüyor.`); tell(a, `En zengin sendin: ${b.name} oyuncusuna 200 altın ödedin.`, 1); tell(b, `En fakir sendin: ${a.name} sana 200 altın ödedi.`, 1); s.players.forEach(q => q !== a && q !== b && tell(q, `${a.name}, ${b.name} oyuncusuna 200 altın ödüyor.`, 1)); } }
     if (k === 'evergi') A.forEach(p => { const n = cities(s, p.id).filter(i => T[i].g === x).length; if (n) { tell(p, `Eyalet Vergisi: ${75 * n} altın ödüyorsun.`, 1); charge(s, p, 75 * n, 'hazine'); } });
     if (k === 'tesvik') (s.fx.boost ||= {})[x] = s.round + 2;
-    if (k === 'kamu') { const p = shuffle(A).sort((a, b) => cities(s, b.id).length - cities(s, a.id).length)[0], i = cities(s, p.id).sort((a, b) => value(s, a) - value(s, b))[0]; if (i !== undefined) { p.cash += value(s, i); lose(s, i); log(s, `${p.name}, ${T[i].n} şehrini bankaya satmak zorunda kaldı.`); tell(p, `Kamulaştırma: ${T[i].n} elinden alındı.`, 1); } }
+    if (k === 'kamu') { const p = shuffle(A).sort((a, b) => cities(s, b.id).length - cities(s, a.id).length)[0], i = kamuCity(s, p.id); if (i !== undefined) { const w = value(s, i); p.cash += w; lose(s, i); log(s, `${p.name}, ${T[i].n} şehrini bankaya satmak zorunda kaldı.`); s.players.forEach(q => tell(q, q === p ? `Kamulaştırma: ${T[i].n} elinden alındı, karşılığında ${w} altın geldi.` : `Kamulaştırma: ${p.name}, ${T[i].n} şehrini kaybetti. Şehir artık sahipsiz.`, 1)); } }
     if (k === 'surgun') { t.skip = true; tell(t, 'Sürgün edildin: gelecek tur zar atamazsın.', 1); } if (k === 'sorgu') t.shown = nx; if (k === 'barista') { s.fx.barista = s.round; for (const p of s.players) if (p.plot) { p.plot = null; tell(p, 'Hançer Yasağı çıktı, bu geceki suikast planın iptal.', 1); } }
     if (k === 'denetim') s.pacts.forEach(p => { const h = r5(p.pot / 2); p.pot -= h; s.treasury += h; });
     if (k === 'af') s.fx.af = nx;

@@ -196,3 +196,8 @@ console.log('suikast planı tamam');
   { const s = mk(); s.phase = 'night'; s.sub = {}; s.cur = null; s.round = 5; const p = E.P(s, 'p0'); p.plot = { x: 'p2', w: 'p1', r: 5 }; p.inf = 0; no(s, 'p0', { a: 'night', snitch: true }); p.inf = 1; ok(s, 'p0', { a: 'night', snitch: true }); }
   console.log('eyalet içi, iki kart ve düşen teklifler tamam');
 }
+
+{ // kamulaştırılan şehri herkes öğrenir
+  const s = mk(); elect(s, 'p0'); T.map((t, i) => i).filter(i => T[i].g).slice(0, 3).forEach(i => { s.tiles[i].o = 'p1'; }); const i = E.kamuCity(s, 'p1'); s.lawOpts = ['kamu', 'af']; ok(s, 'p0', { a: 'law', k: 'kamu', x: null, t: 'keep' }); s.players.forEach(p => ok(s, p.id, { a: 'vote', v: true, x: 0 })); s.players.forEach(p => ok(s, p.id, { a: 'ok' }));
+  assert.equal(s.tiles[i].o, null); s.players.forEach(p => assert.ok(p.priv.some(x => x.t.startsWith('Kamulaştırma: ') && x.t.includes(T[i].n)))); console.log('kamulaştırma tamam');
+}
