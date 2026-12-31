@@ -223,3 +223,4 @@ details{background:var(--bg2);border-radius:13px;padding:0 14px}details[open]{pa
 .bag2.kacis g{transition:transform .35s cubic-bezier(.3,1.4,.5,1),opacity .35s}.bag2.koptu #z1{transform:translate(-9px,5px) rotate(-14deg)}.bag2.koptu #z2{transform:translate(9px,5px) rotate(14deg)}.kese.dar{width:62px}.kacankese{width:58px}.kacankese svg{display:block;width:100%}
 .pusu{display:flex;align-items:flex-end;gap:16px}.pusu svg{display:block;width:100%}.pusu span{width:52px;display:block}.pusu i{width:40px;display:block}
 .muhurm{display:flex;align-items:center;gap:13px;text-align:left;width:100%;padding:10px 14px}.muhurm svg{width:54px;flex:none}.muhurm small{display:block;color:var(--mut)}.panel.sus{border-left:3px solid var(--no)}
+html,body{overflow-x:clip}
