@@ -123,7 +123,7 @@ function startRound(s) {
   if (tr) { log(s, `Barbarlar kapıda! Herkes ${tr} altın haraç ödüyor.`); for (const p of alive(s).sort((a, b) => net(s, a) - net(s, b))) if (alive(s).length > 1) charge(s, p, tr, null, true); }
   for (const p of s.players) { if (p.dead && p.cards.length) { s.deck = shuffle([...s.deck, ...p.cards]); p.cards = []; } p.held = goalNow(s, p); }
   for (const x of s.pacts) { x.pot += 50 + 25 * x.age; x.age++; }
-  log(s, `${s.round}. tur başladı.${s.round === R.safe + 1 ? ' Dikkat: artık iflas eden elenir.' : ''}${s.round === R.crisis + 1 ? ' Barbarlar göründü: haraç her tur artacak.' : ''}`);
+  log(s, `Yeni tur başladı.${s.round === R.safe + 1 ? ' Dikkat: artık iflas eden elenir.' : ''}${s.round === R.crisis + 1 ? ' Barbarlar göründü: haraç her tur artacak.' : ''}`);
   s.queue = s.order.map((_, i) => s.order[(i + s.round - 1) % s.order.length]);
   phase(s, 'turn'); nextTurn(s);
 }
@@ -132,7 +132,7 @@ function nextTurn(s) {
   while (s.queue.length && P(s, s.queue[0]).dead) s.queue.shift();
   if (alive(s).length < 2) return finish(s);
   if (!s.queue.length) { s.cur = null; return s.round % 2 && candidates(s).length > 1 ? phase(s, 'elect') : s.round % 2 ? setConsul(s, candidates(s)[0].id) : present(s); }
-  s.cur = s.queue.shift(); const p = P(s, s.cur); s.stage = 'roll'; s.rerolled = false; s.noact = false;
+  s.cur = s.queue.shift(); const p = P(s, s.cur); p.here = ''; s.stage = 'roll'; s.rerolled = false; s.noact = false;
   if (s.cfg.timer) s.deadline = Date.now() + s.cfg.timer * 1000;
   if (p.skip) { p.skip = false; s.stage = 'act'; log(s, `${p.name} sürgünde, bu tur zar atamıyor.`); }
 }
@@ -144,9 +144,11 @@ function afterLand(s) {
 function land(s, viaPort) {
   const p = P(s, s.cur), i = p.pos, t = T[i], own = s.tiles[i];
   const ask = x => { s.stage = 'land'; s.land = x; };
+  // here: geldiğin karede ne oldu? Yalnızca o oyuncu görür, çekilen kart gizlidir.
   if (t.p) {
+    p.here = own.o === p.id ? `${t.n} senin.` : !own.o && p.cash < t.p ? `${t.n} sahipsiz ama paran yetmedi.` : '';
     if (own.o && own.o !== p.id) {
-      const o = P(s, own.o), r = rent(s, i);
+      const o = P(s, own.o), r = rent(s, i); p.here = mate(s, p.id) === o.id ? `${t.n} ortağın ${o.name} oyuncusunun, vergi ödemedin.` : r ? `${t.n} için ${o.name} oyuncusuna ${r} altın vergi ödedin.` : `${t.n} şu an vergi getirmiyor, ödemedin.`;
       if (mate(s, p.id) === o.id) log(s, `${p.name}, ortağı ${o.name} sayesinde ${t.n} için vergi ödemedi.`);
       else if (r) { log(s, `${p.name}, ${t.n} için ${o.name} oyuncusuna ${r} altın vergi ödüyor.`); s.flash = { id: uid(), k: 'rent', p: p.id, o: o.id, r, i }; charge(s, p, r, o, true); if (p.dead) return afterLand(s); }
     }
@@ -155,8 +157,8 @@ function land(s, viaPort) {
   } else if (t.k === 'surgun') { s.noact = true; log(s, `${p.name} Sürgün’e düştü. Bu sırada ek hamlesi yok.`); }
   else if (t.k === 'tapinak' && p.cash >= 200) return ask({ k: 'tapinak' });
   else if (t.k === 'arena' && p.cash >= 100) return ask({ k: 'arena' });
-  else if (t.k === 'E') { log(s, `${p.name} entrika kartı ${p.cards.length < R.hand ? 'çekti' : 'çekemedi, eli dolu'}.`); draw(s, p); }
-  else if (t.k === 'O') event(s, p);
+  else if (t.k === 'E') { log(s, `${p.name} entrika kartı ${p.cards.length < R.hand ? 'çekti' : 'çekemedi, eli dolu'}.`); const n = p.cards.length; draw(s, p); p.here = p.cards.length > n ? `Entrika: ${CARDS[p.cards.at(-1)].n} çektin.` : n >= R.hand ? 'Entrika karesi: elin dolu, kart çekemedin.' : 'Entrika karesi: destede kart kalmadı.'; }
+  else if (t.k === 'O') { event(s, p); p.here = `Olay: ${s.flash?.t || ''}`; }
   afterLand(s);
 }
 function event(s, p) {
@@ -421,9 +423,9 @@ export function view(s, id) {
   return { ...pub, me: id, left: deadline ? Math.max(0, deadline - Date.now()) : null, offers: offers.filter(o => o.from === id || o.to === id), sub: sub[id] ? { [id]: sub[id] } : {}, voted: Object.keys(sub), acks: seen?.[id] || [], stabbed,
     treasury: inn ? treasury : null, prevLoot: con && prevLoot?.n && prevLoot.p !== id ? prevLoot : null, lawOpts: inn && s.phase === 'present' ? lawOpts : [],
     players: players.map(p => {
-      const { secret, held, goal, goalOpts, priv, cash, inf, cards, st, shown, ...q } = p, own = p.id === id;
+      const { secret, here, held, goal, goalOpts, priv, cash, inf, cards, st, shown, ...q } = p, own = p.id === id;
       q.repNow = rep(s, p); q.ready = !needs(s, p.id); q.hand = cards.length; q.wealth = p.dead ? '' : level(cash);
-      if (own) Object.assign(q, { held, goal, goalOpts, priv, st, cash, inf, cards }); if (openCash) q.cash = cash; if (end || shown >= s.round) q.cards = cards; if (end) q.goal = goal;
+      if (own) Object.assign(q, { here, held, goal, goalOpts, priv, st, cash, inf, cards }); if (openCash) q.cash = cash; if (end || shown >= s.round) q.cards = cards; if (end) q.goal = goal;
       return q;
     }) };
 }

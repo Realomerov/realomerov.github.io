@@ -40,3 +40,9 @@ console.log('ortak kasa tamam');
   const a = E.P(s, 'p1').rep; ok(s, 'p1', { a: 'expose' }); assert.equal(E.P(s, 'p1').rep, a + 1);
 }
 console.log('konsülün ortağı tamam');
+{ // seçimde eşitlik: itibarı düşük olan; yasada eşitlik: geçmez. Çekilen kart başkasına görünmez.
+  const s = mk(4); turns(s); s.players.forEach((p, i) => { p.rep = i === 1 ? -9 : 0; }); s.players.forEach((p, i) => ok(s, p.id, { a: 'elect', to: i < 2 ? 'p0' : 'p1', x: 0 })); assert.equal(s.consul, 'p1');
+  s.pacts = []; law(s, 'keep'); s.fx = {}; const n = s.players.map(p => E.provs?.(s, p.id)?.length); if (!n.some(Boolean)) { s.players.forEach((p, i) => ok(s, p.id, { a: 'vote', v: i < 2, x: 0 })); assert.equal(s.out.pass, false); }
+  E.P(s, 'p0').here = 'gizli'; assert.ok(!JSON.stringify(E.view(s, 'p2')).includes('gizli')); assert.equal(E.view(s, 'p0').players[0].here, 'gizli');
+}
+console.log('eşitlik tamam');

@@ -10,7 +10,7 @@ export const PROV = {
 };
 const C = (g, n, ab) => ({ k: 'city', g, n, ab, p: PROV[g].p });
 const L = (n, ab) => ({ k: 'port', n, ab, p: 200 });
-const E = { k: 'E', n: 'Entrika', d: 'Entrika kartı çek ve gizle.' }, O = { k: 'O', n: 'Olay', d: 'Olay kartı çek, hemen uygulanır.' };
+const E = { k: 'E', n: 'Entrika', d: 'Buraya gelen kendiliğinden bir Entrika kartı çeker. Kartı yalnızca o görür. Sonra her zamanki ek hamlesini yapar.' }, O = { k: 'O', n: 'Olay', d: 'Buraya gelince rastgele bir olay hemen uygulanır.' };
 export const T = [
   { k: 'forum', n: 'Forum', d: 'Üstünden geçince +200 altın ve +1 nüfuz.' },
   C('S', 'Messina', 'MES'), E, C('S', 'Palermo', 'PAL'), C('S', 'Siraküza', 'SİR'), L('Ostia Limanı', 'OST'), C('G', 'Massilia', 'MAS'), O, C('G', 'Lugdunum', 'LUG'), C('G', 'Lutetia', 'LUT'),
