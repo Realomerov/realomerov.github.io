@@ -26,3 +26,8 @@ const rest = s => { for (const ph of ['vote', 'result', 'night']) { const r = s.
   s.players.forEach(p => ok(s, p.id, { a: 'ok' })); s.players.forEach(p => ok(s, p.id, { a: 'night', steal: p.id === 'p0' })); assert.equal(E.P(s, 'p0').st.loot, 0);
 }
 console.log('kurallar tamam');
+{ // ortak kasadan geliştirme kasadan düşer, ortak haber alır, ortaksız olmaz
+  const s = mk(), c = s.cur, p = E.P(s, c), q = s.players.find(x => x !== p); s.stage = 'act'; s.tiles[1].o = c; no(s, c, { a: 'dev', i: 1, pot: true }); s.pacts.push({ id: 'x', m: [c, q.id], pot: 100, age: 2 }); const m = p.cash, d = E.devCost(s, 1, c);
+  ok(s, c, { a: 'dev', i: 1, pot: true }); assert.equal(p.cash, m); assert.equal(s.pacts[0].pot, 100 - d); assert.equal(s.tiles[1].l, 1); assert.ok(q.priv.some(z => z.b && /ortak kasadan/.test(z.t)));
+}
+console.log('ortak kasa tamam');

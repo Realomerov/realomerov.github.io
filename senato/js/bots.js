@@ -4,7 +4,7 @@ import { P, alive, owned, cities, hasProv, rent, rep, value, devCost, pactOf, ma
 const rnd = Math.random, pick = a => a[Math.floor(rnd() * a.length)], best = (a, f) => a.map(x => [x, f(x) + rnd()]).sort((x, y) => y[1] - x[1])[0]?.[0];
 const same = (s, id, i) => T[i].g ? cities(s, id).filter(j => T[j].g === T[i].g && j !== i).length : ports(s, id).length;
 const foes = (s, p) => alive(s).filter(q => q !== p);
-const danger = (s, p) => best(foes(s, p), q => rep(s, q) * 3 + (q.cand ? 40 : 0) - (mate(s, p.id) === q.id ? 8 : 0));
+const danger = (s, p) => best(foes(s, p), q => rep(s, q) * 3 + (q.cand ? 40 : rep(s, q) >= 11 ? 20 : 0) - (mate(s, p.id) === q.id ? 8 : 0));
 function spot(s, p, i) {
   const t = T[i]; if (!t.p) return { forum: 150, surgun: -40, tapinak: p.cash > 400 ? 140 : 10, arena: p.cash > 300 ? 60 : 5, E: p.cards.length < 4 ? 70 : 0, O: 15 }[t.k];
   const o = s.tiles[i].o; if (!o) return p.cash >= t.p ? 110 + same(s, p.id, i) * 60 + (T[i].g && Object.keys(PROV).length ? 0 : 10) : 0;
@@ -28,6 +28,7 @@ export function botMove(s, p) {
     if (p.cards.includes('iftira') && rnd() < 0.5) return { a: 'card', k: 'iftira', to: D.id };
     if (p.cards.includes('sabotaj') && rnd() < 0.5) { const c = F.filter(q => q.id !== mate(s, p.id) && !hasProv(s, q.id, 'G')).flatMap(q => cities(s, q.id)); if (c.length) return { a: 'card', k: 'sabotaj', i: best(c, i => rent(s, i)) }; }
     if (p.cards.includes('hirsiz')) { const q = F.filter(q => q.cards.length); if (q.length) return { a: 'card', k: 'hirsiz', to: pick(q).id }; }
+    { const x = pactOf(s, p.id), c = x ? cities(s, p.id).filter(i => s.tiles[i].l < 2 && devCost(s, i, p.id) <= x.pot) : []; if (c.length && rnd() < 0.45) return { a: 'dev', i: pick(c), pot: true }; }
     if (dev.length) return { a: 'dev', i: best(dev, i => (hasProv(s, p.id, T[i].g) ? 100 : 0) - devCost(s, i, p.id) / 4) };
     if (p.cards.includes('casus') && rnd() < 0.3) return { a: 'card', k: 'casus', to: D.id };
     return p.cash > 550 && p.inf < 8 ? { a: 'inf' } : { a: 'end' };
@@ -43,7 +44,7 @@ export function botMove(s, p) {
   if (s.phase === 'present') {
     const L = s.prevLoot;
     if (L?.n && L.p !== p.id && !P(s, L.p).dead && !s.hush?.ok) { // Önce sus payı iste; olmazsa ifşa et.
-      if (!s.hush && L.n >= 60 && rnd() < 0.65) return { a: 'offer', k: 'trade', to: L.p, get: { cash: Math.round(L.n / 20) * 10 }, note: 'sus' };
+      if (!s.hush && L.n >= 60 && rep(s, P(s, L.p)) < 11 && rnd() < 0.65) return { a: 'offer', k: 'trade', to: L.p, get: { cash: Math.round(L.n / 20) * 10 }, note: 'sus' };
       if (s.hush && s.hush.n < 14 && s.offers.some(o => o.id === s.hush.id)) return { a: 'wait' };
       return { a: 'expose' };
     }
@@ -53,7 +54,7 @@ export function botMove(s, p) {
   if (s.phase === 'vote') { const v = score(s.law) + rnd() * 24 - 12, m = Math.abs(v), x = Math.min(p.inf, p.goal?.k === 'nufuz' && !p.claimed ? 0 : m > 80 ? 3 : m > 50 ? 2 : m > 25 ? 1 : 0); return { a: 'vote', v: m < 6 ? null : v > 0, x, dbl: x > 1 && m >= 6 && p.cards.includes('cifte') }; }
   if (s.phase === 'result') return { a: 'ok', veto: s.out.pass && !s.out.veto && p.cards.includes('veto') && score(s.law) < -40 };
   const pot = pactOf(s, p.id)?.pot || 0;
-  const go = p.cards.includes('hancer') && s.fx.barista !== s.round && (D.cand ? 0.85 : need(s) === 1 ? 0.6 : rep(s, D) >= 14 ? 0.3 : p.goal?.k === 'hancer' && !p.claimed ? 0.2 : 0.05) > rnd();
+  const go = p.cards.includes('hancer') && s.fx.barista !== s.round && (D.cand ? 0.95 : need(s) === 1 ? 0.6 : rep(s, D) >= 13 ? 0.8 : rep(s, D) >= 10 ? 0.55 : p.goal?.k === 'hancer' && !p.claimed ? 0.2 : 0.05) > rnd();
   return { a: 'night', dagger: go ? D.id : null, steal: pot >= 125 && rnd() < (p.goal?.k === 'kasa' && !p.claimed ? 0.6 : pot / 2200) };
 }
 export function botDeal(s, p) {
@@ -68,7 +69,8 @@ export function botDeal(s, p) {
     // Karşı tarafa eyalet tamamlatmak pahalıdır.
     const gift = o.get.tiles.filter(i => same(s, q.id, i) >= 2 && T[i].g).length * 350;
     const ok = o.get.cash <= p.cash && o.get.inf <= p.inf && o.get.tiles.every(i => s.tiles[i].o === p.id);
-    return { a: ok && w(o.give, true) >= w(o.get, false) + gift ? 'accept' : 'refuse', id: o.id };
+    const gw = w(o.give, true), aw = w(o.get, false); if (ok && gw >= aw + gift) return { a: 'accept', id: o.id };
+    return { a: 'refuse', id: o.id, why: !ok ? 'Bende o yok.' : gift && gw >= aw ? 'Sana eyalet tamamlatmam.' : gw >= (aw + gift) * 0.75 ? 'Yaklaştın, biraz daha ver.' : 'Çok az.' };
   }
   if (s.phase !== 'turn' || s.offers.some(x => x.from === p.id)) return null;
   if (!pactOf(s, p.id) && p.traitor < s.round && rnd() < 0.15) { const c = foes(s, p).filter(q => !pactOf(s, q.id) && q.traitor < s.round); if (c.length) return { a: 'offer', k: 'pact', to: best(c, q => -rep(s, q)).id }; }
