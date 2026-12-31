@@ -10,8 +10,8 @@ export const saved = () => LS.get('ses');
 export const lastName = () => LS.get('ad') || '';
 
 export async function host(name) { const id = rid(10), code = rid(5), secret = rid(16); S = E.newGame(id); const e = E.addPlayer(S, { id, secret, name }); if (e) return e; LS.set('ad', name); await open({ code, id, secret, name, host: true }); }
-// Tek başına: üç botla hemen başlar.
-export async function solo(name) { const e = await host(name || 'Sen'); if (e) return e; for (const a of ['bot', 'bot', 'bot', 'start']) E.act(S, G.ses.id, { a }); commit(); }
+// Tek başına: botlarla hemen başlar.
+export async function solo(name, n = 3) { const e = await host(name || 'Sen'); if (e) return e; E.act(S, G.ses.id, { a: 'bots', n }); E.act(S, G.ses.id, { a: 'start' }); commit(); }
 export async function join(code, name) { code = code.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 5) return 'Masa kodu 5 karakterdir.'; if (!name.trim()) return 'İsim yaz.'; LS.set('ad', name); await open({ code, id: rid(10), secret: rid(16), name: name.trim(), host: false }); }
 export async function resume() { const s = saved(); if (!s) return; if (s.host) { S = LS.get('masa'); if (!S || S.hostPid !== s.id) { LS.set('ses', null); return; } E.revive(S); } await open(s); }
 async function open(ses) {
@@ -42,7 +42,7 @@ function hostRecv(t, m) {
   seenAt[p.id] = Date.now(); let ch = false; if (m.t === 'hello' && p.bot && !p.ai) { p.bot = false; ch = true; } if (!p.online) { p.online = true; ch = true; }
   if (m.t === 'act' && typeof m.i === 'string' && m.a && typeof m.a === 'object') {
     const seen = ((S.seen ||= {})[p.id] ||= []);
-    if (!seen.includes(m.i)) { let e; try { e = E.act(S, p.id, m.a); } catch (x) { console.error(x); e = 'Geçersiz hamle.'; } if (e) net.pub('m/' + p.id, { i: m.i, err: e }); else { if (p.bot) p.bot = false; seen.push(m.i); if (seen.length > 15) seen.shift(); ch = true; } } else ch = true;
+    if (!seen.includes(m.i)) { let e; try { e = E.act(S, p.id, m.a); } catch (x) { console.error(x); e = 'Geçersiz hamle.'; } if (e) net.pub('m/' + p.id, { i: m.i, err: e }); else { if (p.bot && m.a.a !== 'leave') p.bot = false; seen.push(m.i); if (seen.length > 15) seen.shift(); ch = true; } } else ch = true;
   }
   if (ch) commit(); else if (m.t === 'hello' || (m.n !== undefined && m.n !== S.ver)) net.pub('v/' + p.id, { e: S.epoch, n: S.ver, v: E.view(S, p.id) }, true);
 }
@@ -51,10 +51,13 @@ function hostBeat(now) {
   for (const p of S.players) if (!p.bot && p.id !== G.ses.id) { const on = now - (seenAt[p.id] || startAt) < 17000; if (p.online !== on) { p.online = on; ch = true; } }
   if (S.deadline && now > S.deadline) { E.force(S); if (S.deadline && now > S.deadline) S.deadline = now + S.cfg.timer * 1000; ch = true; }
   else if (now > botAt && !['lobby', 'end'].includes(S.phase)) {
-    const bots = S.players.filter(p => p.bot), b = bots.find(p => E.needs(S, p.id)), k = S.round + S.phase + S.cur;
+    const bots = S.players.filter(p => p.bot);
+    // Seçimde, oylamada ve gece botlar hemen kilitlenmez: insanların önce pazarlık etmesi için 10 saniye bekler.
+    const talk = ['elect', 'vote', 'night'].includes(S.phase) && now - S.since < 10000 && S.players.some(p => !p.bot && p.online && E.needs(S, p.id));
+    const b = talk ? null : bots.find(p => E.needs(S, p.id)), k = S.round + S.phase + S.cur;
     const d = bots.find(p => S.offers.some(o => o.to === p.id)) || (dealRound !== k && bots.length ? bots[Math.floor(Math.random() * bots.length)] : null); dealRound = k;
     const m = d && botDeal(S, d); if (m && !E.act(S, d.id, m)) ch = true;
-    else if (b) { const e = E.act(S, b.id, botMove(S, b)); if (e) E.act(S, b.id, E.plain(S, b)); ch = true; botAt = now + (S.phase === 'turn' || S.hush ? 900 : 350); }
+    else if (b) { const e = E.act(S, b.id, botMove(S, b)); if (e) E.act(S, b.id, E.plain(S, b)); ch = true; botAt = now + (S.phase === 'turn' || S.hush ? (bots.length > 3 ? 600 : 900) : 350); }
   }
   if (ch) commit(); else if (now - lastHb > 5000) { lastHb = now; hb(); }
 }

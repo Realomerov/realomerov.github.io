@@ -64,3 +64,15 @@ console.log('suikast planı tamam');
   const s = mk(); elect(s, 'p0'); law(s, 'keep'); for (const ph of ['vote', 'result']) s.players.forEach(p => s.phase === ph && ok(s, p.id, E.plain(s, p)));
   delete s.shade; s.players.forEach(p => s.sub[p.id] = { dagger: null, steal: false }); const r = s.round; E.revive(s); assert.equal(s.round, r + 1); assert.equal(s.phase, 'turn'); console.log('eski kayıt tamam');
 }
+{ // oy sözü, günde tek suikast teklifi, gece kartları, botun yerine oturan arkadaş
+  const s = mk(5), p = id => E.P(s, id); assert.equal(E.voteKind(s), 'elect');
+  ok(s, 'p0', { a: 'offer', k: 'oy', to: 'p1', x: 'p0', cash: 100 }); no(s, 'p0', { a: 'offer', k: 'oy', to: 'p2', x: 'yok', cash: 0 }); no(s, 'p0', { a: 'offer', k: 'oy', to: 'p2', x: 'p0', cash: 500 });
+  const c = p('p1').cash; ok(s, 'p1', { a: 'accept', id: s.offers[0].id }); assert.equal(p('p1').cash, c + 100); assert.equal(E.view(s, 'p2').players.find(q => q.id === 'p1').vow, undefined); no(s, 'p2', { a: 'offer', k: 'oy', to: 'p1', x: 'p2', cash: 0 });
+  ok(s, 'p0', { a: 'offer', k: 'plot', to: 'p1', x: 'p2' }); no(s, 'p0', { a: 'offer', k: 'plot', to: 'p3', x: 'p2' });
+  turns(s); s.players.forEach(q => ok(s, q.id, { a: 'elect', to: q.id === 'p1' ? 'p4' : 'p0' })); assert.ok(p('p0').priv.some(x => /O1 sözünü tutmadı/.test(x.t))); assert.equal(p('p1').vow, null);
+  law(s, 'keep'); for (const ph of ['vote', 'result']) s.players.forEach(q => s.phase === ph && ok(s, q.id, E.plain(s, q)));
+  p('p0').cards = ['iftira', 'hancer']; p('p3').inf = 3; no(s, 'p0', { a: 'night', dagger: 'p3', card: { k: 'iftira', to: 'p3' } }); no(s, 'p0', { a: 'night', card: { k: 'sabotaj', i: 1 } });
+  ok(s, 'p0', { a: 'night', card: { k: 'iftira', to: 'p3' } }); s.players.forEach(q => q.id !== 'p0' && ok(s, q.id, E.plain(s, q))); assert.equal(p('p3').inf, 1); assert.ok(!s.log.some(l => /O0.*iftira/.test(l.t)));
+  const t = E.newGame('a'); E.addPlayer(t, { id: 'a', name: 'A' }); ok(t, 'a', { a: 'bots', n: 6 }); assert.equal(t.players.length, 7); assert.equal(E.addPlayer(t, { id: 'b', name: 'B' }), null); assert.equal(t.players.length, 7); assert.equal(t.players.filter(q => q.ai).length, 5); ok(t, 'a', { a: 'bots', n: 2 }); assert.equal(t.players.length, 4); assert.equal(new Set(t.players.map(q => q.color)).size, 4);
+  console.log('oy sözü, gece kartı, masa tamam');
+}

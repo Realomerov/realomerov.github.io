@@ -91,3 +91,10 @@ details{background:var(--bg2);border-radius:13px;padding:0 14px}details[open]{pa
 @media(prefers-reduced-motion:reduce){*,*::after,*::before{animation:none!important;transition:none!important}.dx{display:none}}
 .act .pin{order:9}.tall{display:none}@media(min-height:860px){.tall{display:block}}
 .flat .cap{right:44%;font-size:18px;text-shadow:0 1px 8px #1d1618}.flat .mid>div>svg{right:20px;opacity:.75}.mapb{z-index:3}@media(min-height:860px){.flat .cap{font-size:22px}.flat .mid>div>svg{right:-10px}}
+.nm{color:var(--c);font-weight:800}.b .nm,.note .nm{color:var(--c)}.b .nm{color:inherit}
+.ppl:has(>:nth-child(5)){grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px 6px;padding-bottom:5px}.ppl:has(>:nth-child(5)) button{min-height:44px;padding:3px 3px 4px;font-size:13px}
+.game:has(.ppl>:nth-child(5)) .view{max-height:38vh}
+.top .nm{font:800 16px AS,sans-serif}.ppl em .nm{display:inline;font-size:13px;color:var(--c)}.ppl em .nm::before{display:none}
+.ppl:has(>:nth-child(5)) em:not(.mine){display:none}.ppl:has(>:nth-child(5)) em{margin:0}.game:has(.ppl>:nth-child(5)) .view{max-height:31vh}@media(min-height:860px){.game:has(.ppl>:nth-child(5)) .view{max-height:42vh}}
+.act .cards{display:flex;flex-wrap:wrap;gap:8px}.act .card{flex:none;width:auto;min-height:0;height:auto;aspect-ratio:auto;flex-direction:row;display:flex;align-items:center;gap:8px;padding:8px 14px 8px 10px}.act .card svg{width:26px;height:30px;margin:0}
+.opt .nm{display:inline;color:var(--c)}.ppl em .nm::after{content:none!important}
