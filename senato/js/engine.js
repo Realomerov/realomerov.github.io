@@ -148,7 +148,7 @@ function startRound(s) {
     if (hasProv(s, p.id, 'S')) sum += 100;
     if (hasProv(s, p.id, 'M')) p.rep++;
     p.cash += sum; if (sum) tell(p, `${s.round}. tur geliri: ${sum} altın.`);
-    const had = p.cards.length; if (s.round > 1) draw(s, p, s.round % 2 + (hasProv(s, p.id, 'N') ? 1 : 0)); // iki turda bir, seçim turunda
+    const had = p.cards.length; if (hasProv(s, p.id, 'N')) draw(s, p); // başka herkes kartı Entrika karesinden alır
     // Çalınan kart ile yeni turun kartı aynı anda gelir: tek mesajda söylenmezse el hiç eksilmemiş görünür.
     if (p.robbed) { const g = p.cards.slice(had).map(k => CARDS[k].n).join(' ve '); tell(p, `Gece ${p.robbed.map(k => CARDS[k].n).join(' ve ')} kartın çalındı! ${g ? `Yeni tur için ${g} çektin.` : ''}`.trim(), 1); delete p.robbed; }
   }
@@ -320,6 +320,7 @@ function doVote(s) {
 }
 function applyLaw(s) {
   const { k, x } = s.law, A = alive(s), c = P(s, s.consul), t = x && P(s, x);
+  if ((s.out.veto || !s.out.pass) && !c.dead) { c.rep--; tell(c, 'Yasan geçmedi: −1 itibar.'); }
   if (s.out.veto) { log(s, `${lawText(s, s.law)} veto edildi!`); tellAll(s, `Veto! ${lawText(s, s.law)} uygulanmıyor.`); }
   else if (!s.out.pass) log(s, `${lawText(s, s.law)} reddedildi (${s.out.y} evet, ${s.out.n} hayır).`);
   else {

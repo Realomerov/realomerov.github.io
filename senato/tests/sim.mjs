@@ -8,7 +8,7 @@ for (let g = 0; g < N; g++) {
     assert(k++ < 20000, 'takıldı ' + s.phase + s.stage);
     if (Math.random() < .15) for (const p of [...s.players]) { const d = botDeal(s, p); if (d) { const e = E.act(s, p.id, d); if (!e && d.a === 'accept') add('anlaşma', g); } }
     if (s.phase === 'end') break; if (Math.random() < .003) { E.force(s); continue; }
-    const p = s.players.find(p => E.needs(s, p.id)); assert(p, 'kimse beklenmiyor ' + s.phase); const m = botMove(s, p), human = !p.bot; if (m.note === 'sus' || m.a === 'wait') p.bot = true; const e = E.act(s, p.id, m); if (human) p.bot = false; assert.equal(e, null, JSON.stringify([e, m, s.phase, s.stage, s.land])); if (m.a === 'sell') add('borç satışı', g); if (s.phase === 'turn') moves++;
+    const p = s.players.find(p => E.needs(s, p.id)); assert(p, 'kimse beklenmiyor ' + s.phase); const m = botMove(s, p), human = !p.bot; if (m.note === 'sus' || m.a === 'wait') p.bot = true; const e = E.act(s, p.id, m); if (human) p.bot = false; assert.equal(e, null, JSON.stringify([e, m, s.phase, s.stage, s.land])); if (m.a === 'sell') add('borç satışı', g); if (m.a === 'roll') { add('el', p.cards.length); add('hançerli', p.cards.includes('hancer') ? 1 : 0); } if (m.a === 'law') add('hz', s.treasury); if (s.phase === 'turn') moves++;
     if (s.round === 7 && !lead7) lead7 = [...E.alive(s)].sort((a, b) => E.rep(s, b) - E.rep(s, a))[0].id;
     let c = s.deck.length; for (const q of s.players) { assert(Number.isInteger(q.cash) && q.cash >= 0 && q.inf >= 0, 'para ' + q.cash); c += q.cards.length; if (q.dead) assert(q.dead > R.safe); if (s.hush?.ok && !s.hush.c) { s.hush.c = 1; add('sus payı', g); } } assert.equal(c, deckN, 'kart sayısı');
     assert(Number.isInteger(s.treasury) && s.treasury >= 0, 'hazine ' + s.treasury);
@@ -23,3 +23,4 @@ console.log('oyun', N, how, '| tur ort', avg(S.tur).toFixed(1), NS.map(n => `${n
 for (const k of ['elenen', 'iflas', 'suikast ölümü', 'hançerlenen', 'kasa kaçırma', 'hırsız konsül', 'tam eyalet', 'lider7', 'ilk sıra']) console.log(k, avg(S[k]).toFixed(2)); console.log('sus payı/oyun', ((S['sus payı'] || []).length / N).toFixed(2)); console.log('anlaşma/oyun', (S.anlaşma.length / N).toFixed(1));
 console.log('ajanda: tamamlama% / kazanma endeksi', Object.fromEntries(Object.entries(gl).map(([k, [a, b, c]]) => [k, `${(b / a * 100).toFixed(0)}% ${(c / a * 3.43).toFixed(2)}`])));
 if (process.env.INSAN) console.log('borç satışı/oyun', ((S['borç satışı'] || []).length / N).toFixed(1));
+const ort = a => (a || []).reduce((x, y) => x + y, 0) / (a?.length || 1); console.log('el ort', ort(S.el).toFixed(2), 'hançeri olan', ort(S['hançerli']).toFixed(2), 'hazine ort', ort(S.hz).toFixed(0));

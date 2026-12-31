@@ -7,7 +7,7 @@ const mind = p => MINDS[p.mind] || { soz: 0.88, kasa: 1, cal: 0.45, ihbar: 1, pl
 const foes = (s, p) => alive(s).filter(q => q !== p);
 const danger = (s, p) => best(foes(s, p), q => rep(s, q) * 3 + (q.cand ? 40 : rep(s, q) >= winAt(s) - 3 ? 20 : 0) - (mate(s, p.id) === q.id ? 8 : 0) + (p.grudge === q.id ? mind(p).kin : 0));
 function spot(s, p, i) {
-  const t = T[i]; if (!t.p) return { forum: 150, surgun: -40, tapinak: p.cash > 400 ? 140 : 10, arena: p.cash > 300 ? 60 : 5, E: p.cards.length < 4 ? 70 : 0, O: 15 }[t.k];
+  const t = T[i]; if (!t.p) return { forum: 150, surgun: -40, tapinak: p.cash > 400 ? 140 : 10, arena: p.cash > 300 ? 60 : 5, E: [150, 115, 85, 60][p.cards.length] || 0, O: 15 }[t.k];
   const o = s.tiles[i].o; if (!o) return p.cash >= t.p ? 110 + same(s, p.id, i) * 60 + (T[i].g && Object.keys(PROV).length ? 0 : 10) : 0;
   return o === p.id ? (T[i].g && s.tiles[i].l < 2 && p.cash > T[i].p ? 95 : 10) : mate(s, p.id) === o && !cold(s, p.id) ? 5 : -rent(s, i) * (p.cash < rent(s, i) * 1.5 ? 2 : 0.8);
 }

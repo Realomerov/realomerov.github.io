@@ -5,7 +5,7 @@ export const PROV = {
   A: { n: 'Afrika', c: '#c9ab5c', p: 200, pow: 'Zarı bir kez yeniden atabilirsin' },
   H: { n: 'Hispania', c: '#c9748c', p: 240, pow: 'Geliştirme yarı fiyatına' },
   Y: { n: 'Yunanistan', c: '#66aaa6', p: 280, pow: 'Senato’da +1 bedava oy' },
-  N: { n: 'Anadolu', c: '#9d86c4', p: 320, pow: 'Her tur fazladan 1 kart çekersin' },
+  N: { n: 'Anadolu', c: '#9d86c4', p: 320, pow: 'Her tur 1 kart çekersin' },
   M: { n: 'Mısır', c: '#6f9bc9', p: 360, pow: 'Her tur +1 itibar' },
 };
 const C = (g, n, ab) => ({ k: 'city', g, n, ab, p: PROV[g].p });

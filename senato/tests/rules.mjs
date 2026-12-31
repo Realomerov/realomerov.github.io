@@ -134,7 +134,7 @@ console.log('suikast planı tamam');
 
 { // çalınan kart gider, yeni turun kartıyla birlikte tek mesajda söylenir; askıdaki ortaklar vergi öder
   const s = mk(), [a, b] = s.players; s.phase = 'night'; s.sub = {}; s.cur = null; s.round = 4; a.cards = ['hirsiz']; b.cards = ['veto']; ok(s, a.id, { a: 'night', card: { k: 'hirsiz', to: b.id } }); for (const p of s.players) if (s.phase === 'night' && !s.sub[p.id]) ok(s, p.id, { a: 'night' });
-  assert.ok(a.cards.includes('veto')); assert.equal(b.cards.length, 1); assert.ok(b.priv.some(z => z.b === 1 && /Veto kartın çalındı! Yeni tur için .+ çektin/.test(z.t))); assert.ok(!b.robbed);
+  assert.ok(a.cards.includes('veto')); assert.equal(b.cards.length, 0); assert.ok(b.priv.some(z => z.b === 1 && /Veto kartın çalındı!/.test(z.t))); assert.ok(!b.robbed);
   for (const c of [0, 1]) { const t = mk(), p = E.P(t, t.cur), q = t.players.find(z => z !== p); t.pacts = [{ id: 'x', m: [p.id, q.id], pot: 0, age: 1, cold: c ? t.round : 0 }]; t.tiles[3].o = q.id; t.stage = 'pick'; t.dice = [1, 2]; p.pos = 0; p.cash = 1000; ok(t, p.id, { a: 'go', n: 3 }); assert.equal(p.cash < 1000, !!c); } console.log('hırsız ve fitne tamam');
 }
 
@@ -163,11 +163,16 @@ console.log('suikast planı tamam');
   { const s = mk(), p = s.players[0], g = T.map((x, i) => i).filter(i => T[i].g === 'G'), dear = T.findIndex(x => x.g && x.p > 300); g.concat(dear).forEach(i => { s.tiles[i].o = p.id; }); assert.equal(E.provs(s, p.id).length, 1); assert.equal(E.cheapest(s, p), dear); }
   assert.equal(E.tribute(7), 0); assert.equal(E.tribute(8), 50); assert.equal(E.tribute(40), 350); console.log('borç tamam');
 }
-{ // kart iki turda bir gelir; hazineye şehirlerden pay gitmez; sus payı sırlarda anlaşılır yazar
-  for (const [r, n] of [[3, 0], [4, 1]]) { const s = mk(); s.phase = 'night'; s.sub = {}; s.cur = null; s.round = r; s.players.forEach(p => p.cards = []); s.tiles[1].o = 'p0'; const h = s.treasury; s.players.forEach(p => ok(s, p.id, { a: 'night' })); assert.equal(s.round, r + 1); s.players.forEach(p => assert.equal(p.cards.length, n)); assert.equal(s.treasury, h); }
+{ // bedava kart gelmez; hazineye şehirlerden pay gitmez; sus payı sırlarda anlaşılır yazar
+  for (const [r, n] of [[3, 0], [4, 0]]) { const s = mk(); s.phase = 'night'; s.sub = {}; s.cur = null; s.round = r; s.players.forEach(p => p.cards = []); s.tiles[1].o = 'p0'; const h = s.treasury; s.players.forEach(p => ok(s, p.id, { a: 'night' })); assert.equal(s.round, r + 1); s.players.forEach(p => assert.equal(p.cards.length, n)); assert.equal(s.treasury, h); }
   const s = mk(); elect(s, 'p0'); s.treasury = 400; law(s, 'steal'); rest(s); turns(s); law(s, 'keep'); rest(s); elect(s, 'p1'); ok(s, 'p1', { a: 'offer', k: 'trade', to: 'p0', get: { cash: 60 } }); assert.equal(s.offers[0].note, 'sus'); ok(s, 'p0', { a: 'accept', id: s.offers[0].id }); assert.match(s.hist.at(-1).t, /O0, hırsızlığı duyulmasın diye O1 oyuncusuna 60 altın sus payı ödedi/); console.log('kart hızı ve sus payı tamam');
 }
 
 { // oyuncunun okuduğu hiçbir cümlede ham kod kalmaz
   const s = mk(); s.phase = 'night'; s.sub = {}; s.cur = null; s.round = 7; s.players.forEach(p => ok(s, p.id, { a: 'night' })); const all = [...s.log, ...s.players.flatMap(p => p.priv)].map(z => z.t); assert.ok(all.some(z => z.includes('en çok 350 altın'))); assert.ok(!all.some(z => /\$\{|undefined|NaN/.test(z))); console.log('metinler tamam');
+}
+
+{ // yasası geçmeyen ya da veto edilen konsül 1 itibar kaybeder, geçen 2 kazanır; Anadolu her tur 1 kart çeker
+  for (const [v, veto, d] of [[true, false, 2], [false, false, -1], [true, true, -1]]) { const s = mk(); elect(s, 'p0'); s.lawOpts = ['af', 'barista']; law(s, 'keep'); const c = E.P(s, 'p0'), r = c.rep, q = E.P(s, 'p1'); q.cards = veto ? ['veto'] : []; s.players.forEach(p => ok(s, p.id, { a: 'vote', v, x: 0 })); s.players.forEach(p => ok(s, p.id, { a: 'ok', veto: veto && p === q })); assert.equal(c.rep, r + d); }
+  const s = mk(); s.phase = 'night'; s.sub = {}; s.cur = null; s.round = 4; s.players.forEach(p => p.cards = []); T.forEach((t, i) => { if (t.g === 'N') s.tiles[i].o = 'p1'; }); s.players.forEach(p => ok(s, p.id, { a: 'night' })); s.players.forEach(p => assert.equal(p.cards.length, p.id === 'p1' ? 1 : 0)); console.log('yasa bedeli ve kart karesi tamam');
 }
