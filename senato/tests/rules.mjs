@@ -225,11 +225,24 @@ console.log('suikast planı tamam');
   ok(s, 'p1', { a: 'offer', k: 'oy', to: 'p2', x: 'evet', cash: 50 }); ok(s, 'p2', { a: 'accept', id: s.offers[0].id }); for (const i of ['p1', 'p2']) assert.match(V(i), /"anlas"/); for (const i of ['p0', 'p3', 'p4']) assert.ok(!/"anlas"/.test(V(i)));
   ok(s, 'p1', { a: 'offer', k: 'plot', to: 'p3', x: 'p4' }); ok(s, 'p3', { a: 'accept', id: s.offers[0].id }); assert.match(V('p3'), /"plot"/); for (const i of ['p0', 'p2', 'p4']) assert.ok(!/"plot"/.test(V(i)));
   ok(s, 'p1', { a: 'offer', k: 'pact', to: 'p4' }); ok(s, 'p4', { a: 'refuse', id: s.offers[0].id }); assert.match(V('p1'), /"ret"/); for (const i of ['p0', 'p2', 'p3']) assert.ok(!/"ret"/.test(V(i)));
-  assert.match(V('p3'), /"konsul"/); assert.match(V('p3'), /"yasa"/); s.players.forEach((p, i) => ok(s, p.id, { a: 'vote', v: i > 1, x: 0 })); const e = E.view(s, 'p3').show.find(x => x.k === 'sayim'); assert.deepEqual(Object.keys(e).sort(), ['c', 'id', 'k', 'n', 'r', 'y']); console.log('pazarlık ve yasa sahneleri tamam');
+  assert.match(V('p3'), /"konsul"/); assert.match(V('p3'), /"yasa"/); s.players.forEach((p, i) => ok(s, p.id, { a: 'vote', v: i > 1, x: 0 })); const e = E.view(s, 'p3').show.find(x => x.k === 'sayim'); assert.deepEqual(Object.keys(e).sort(), ['c', 'id', 'k', 'law', 'n', 'r', 'y']); console.log('pazarlık ve yasa sahneleri tamam');
 }
 
 { // sus payı yalnızca salt altındır; şehir de istenirse açık bir takastır. Reddetmek her zaman serbest.
   const s = mk(); elect(s, 'p0'); s.treasury = 400; law(s, 'steal'); rest(s); turns(s); law(s, 'keep'); rest(s); elect(s, 'p1'); s.tiles[39] = { o: 'p0', l: 0 }; E.P(s, 'p0').cash = 500; const G = { cash: 10, inf: 0, tiles: [39] }; ok(s, 'p1', { a: 'offer', k: 'trade', to: 'p0', get: G }); assert.ok(s.offers[0].note !== 'sus');
   ok(s, 'p0', { a: 'accept', id: s.offers[0].id }); const e = E.view(s, 'p2').show.at(-1); assert.equal(e.o, 'trade'); assert.deepEqual(e.is, [39]); assert.ok(!('get' in e));
   const z = mk(); elect(z, 'p0'); ok(z, 'p1', { a: 'offer', k: 'pact', to: 'p2' }); z.phase = 'result'; no(z, 'p2', { a: 'accept', id: z.offers[0].id }); ok(z, 'p2', { a: 'refuse', id: z.offers[0].id }); assert.equal(z.offers.length, 0); console.log('sus payı ve ret tamam');
+}
+{ // yakalanan eski konsül susması için altın önerebilir; tutar yalnızca ikisinde kalır, defter kapanır
+  const kur = () => { const s = mk(); elect(s, 'p0'); s.treasury = 400; law(s, 'steal'); rest(s); turns(s); law(s, 'keep'); rest(s); elect(s, 'p1'); E.P(s, 'p0').cash = 500; E.P(s, 'p1').cash = 100; return s; };
+  const s = kur(); assert.equal(s.phase, 'present'); const n = s.prevLoot.n; assert.ok(n > 0); assert.equal(E.view(s, 'p0').sucum, n); assert.equal(E.view(s, 'p2').sucum, 0); assert.equal(E.view(s, 'p1').sucum, 0);
+  no(s, 'p2', { a: 'offer', k: 'trade', sus: true, to: 'p1', cash: 50 }); no(s, 'p0', { a: 'offer', k: 'trade', sus: true, to: 'p2', cash: 50 }); for (const c of [0, -5, 1.5, 9999]) no(s, 'p0', { a: 'offer', k: 'trade', sus: true, to: 'p1', cash: c });
+  ok(s, 'p0', { a: 'offer', k: 'trade', sus: true, to: 'p1', cash: 50 }); ok(s, 'p0', { a: 'offer', k: 'trade', sus: true, to: 'p1', cash: 120 }); assert.equal(s.offers.length, 1); assert.equal(E.view(s, 'p2').offers.length, 0);
+  const A = JSON.stringify({ ...E.view(s, 'p2'), offers: 0 }); ok(s, 'p1', { a: 'accept', id: s.offers[0].id }); assert.equal(E.P(s, 'p1').cash, 220); assert.equal(E.P(s, 'p0').cash, 380); assert.equal(s.prevLoot, null); no(s, 'p1', { a: 'expose' }); assert.equal(E.view(s, 'p0').sucum, 0);
+  const x = E.P(s, 'p1').sh.at(-1), y = E.P(s, 'p0').sh.at(-1); for (const z of [x, y]) { assert.equal(z.o, 'sus'); assert.equal(z.a, 'p1'); assert.equal(z.b, 'p0'); assert.equal(z.get.cash, 120); } assert.equal(JSON.stringify({ ...E.view(s, 'p2'), offers: 0 }).replace(/orta|fakir|zengin/g, ''), A.replace(/orta|fakir|zengin/g, ''));
+  const z = kur(); ok(z, 'p0', { a: 'offer', k: 'trade', sus: true, to: 'p1', cash: 60 }); ok(z, 'p1', { a: 'expose' }); assert.equal(z.offers.length, 0); assert.ok(z.show.some(q => q.k === 'ifsa' && q.p === 'p0' && q.c === 'p1')); console.log('hırsızdan sus payı tamam');
+}
+{ // hazine girdisi: tur başında yalnızca toplam; canlı sayaç kimseye gitmez
+  const s = mk(); elect(s, 'p0'); const a = s.akan || 0; s.law = null; law(s, 'keep'); E.P(s, 'p2').cash = 500; const t = s.treasury; ok(s, 'p2', { a: 'inf' }); assert.equal(s.akan, a + 150); assert.equal(s.treasury, t + 150); for (const p of s.players) assert.ok(!('akan' in E.view(s, p.id)));
+  s.players.forEach(p => ok(s, p.id, { a: 'vote', v: true })); assert.equal(s.phase, 'result'); for (const p of E.view(s, 'p1').players) if (p.id !== 'p1') assert.ok(p.ready); assert.deepEqual(E.view(s, 'p1').voted, []); const b = s.akan; rest(s); assert.ok(s.girdi >= b); assert.equal(E.view(s, 'p3').girdi, s.girdi); console.log('hazine girdisi tamam');
 }

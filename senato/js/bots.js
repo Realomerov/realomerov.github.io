@@ -1,6 +1,6 @@
 // Bot aklı: eksik oyuncuyu tamamlar, kopan oyuncunun yerine geçer.
 import { T, LAWS, PROV, R, MINDS } from './data.js';
-import { P, cheapest, cold, canDev, devHere, limitBad, devFar, strife, alive, owned, cities, hasProv, rent, rep, value, devCost, barred, askBad, pactOf, mate, need, goalDone, candidates, ports, voteKind, winAt } from './engine.js';
+import { P, guilty, cheapest, cold, canDev, devHere, limitBad, devFar, strife, alive, owned, cities, hasProv, rent, rep, value, devCost, barred, askBad, pactOf, mate, need, goalDone, candidates, ports, voteKind, winAt } from './engine.js';
 const rnd = Math.random, pick = a => a[Math.floor(rnd() * a.length)], best = (a, f) => a.map(x => [x, f(x) + rnd()]).sort((x, y) => y[1] - x[1])[0]?.[0];
 const same = (s, id, i) => T[i].g ? cities(s, id).filter(j => T[j].g === T[i].g && j !== i).length : ports(s, id).length;
 const mind = p => MINDS[p.mind] || { soz: 0.88, kasa: 1, cal: 0.45, ihbar: 1, plan: 1, oy: 1, kin: 10, hirs: 1 };
@@ -11,6 +11,8 @@ function spot(s, p, i) {
   const o = s.tiles[i].o; if (!o) return p.cash >= t.p ? 110 + same(s, p.id, i) * 60 + (T[i].g && Object.keys(PROV).length ? 0 : 10) : 0;
   return o === p.id ? (T[i].g && devHere(s, { ...p, pos: i }).some(j => p.cash > T[j].p) ? 95 : 10) : mate(s, p.id) === o && !cold(s, p.id) ? 5 : -rent(s, i) * (p.cash < rent(s, i) * 1.5 ? 2 : 0.8);
 }
+// Susmanın fiyatı: huya göre çalınanın %15 ile %55’i, ortağa yarısı. Öndekine ve kin tuttuğuna susmaz.
+const hushPrice = (s, p, q) => p.grudge === q.id || rep(s, q) >= winAt(s) - 3 ? null : Math.max(20, Math.round(s.prevLoot.n * (0.3 + 0.12 * mind(p).ihbar) * (mate(s, p.id) === q.id ? 0.5 : 1) / 10) * 10);
 function lawScore(s, p, l) {
   const D = danger(s, p);
   const c = q => cities(s, q.id).filter(i => T[i].g === l.x).length, cash = [...alive(s)].sort((a, b) => b.cash - a.cash), con = s.consul === p.id;
@@ -51,6 +53,8 @@ export function botMove(s, p) {
     if (L?.n && L.p !== p.id && !P(s, L.p).dead && !s.hush?.ok) { // Önce sus payı iste; olmazsa ifşa et.
       if (!s.hush && L.n >= 60 && rep(s, P(s, L.p)) < winAt(s) - 3 && rnd() < 0.65) return { a: 'offer', k: 'trade', to: L.p, get: { cash: Math.round(L.n / 20) * 10 }, note: 'sus' };
       if (s.hush && s.hush.n < 30 && s.offers.some(o => o.id === s.hush.id)) return { a: 'wait' };
+      // Suçlu insansa kısa bir süre onun teklifini bekler.
+      if (!P(s, L.p).bot && P(s, L.p).online !== false && !s.hush?.id && (s.hush?.n || 0) < 15) return { a: 'wait' };
       return { a: 'expose' };
     }
     const mk = k => ({ k, x: LAWS[k].t === 'player' ? D.id : LAWS[k].t === 'prov' ? best(Object.keys(PROV), g => score({ k, x: g })) : null }), l = best(s.lawOpts.map(mk), score);
@@ -81,6 +85,8 @@ function vowPrice(s, p, q, x) {
 }
 // Ret cümlesi hançeri olup olmadığını ya da kişiliğini ele vermez.
 const NOPE = ['Onunla derdim yok.', 'Bu gece olmaz.', 'Adımı bu işe karıştırma.', 'Bana ne faydası var?', 'Dostum, inan ki çok isterdim.'];
+// Yakalanan bot, yeni konsül insansa bazen kendisi sus payı önerir.
+export const bribe = s => { const q = s.phase === 'present' && !s.hush && s.prevLoot && P(s, s.prevLoot.p); return q && q.bot && !P(s, s.consul).bot && guilty(s, q.id) >= 60 && q.cash >= 100 && s.prevLoot.n / 5 % 5 < 3 ? q : null; };
 export function botDeal(s, p) {
   if (p.dead || ['lobby', 'goal', 'end'].includes(s.phase)) return null;
   const o = s.offers.find(x => x.to === p.id);
@@ -88,6 +94,7 @@ export function botDeal(s, p) {
     const q = P(s, o.from);
     if (o.k === 'pact') return { a: !pactOf(s, p.id) && !pactOf(s, q.id) && p.traitor < s.round && q.traitor < s.round && rep(s, q) < winAt(s) + 1 && p.grudge !== q.id ? 'accept' : 'refuse', id: o.id };
     if (o.k === 'trade' && s.prevLoot?.p === p.id && s.consul === q.id && !o.get.tiles.length && !o.get.inf && o.get.cash <= Math.min(p.cash, s.prevLoot.n)) return { a: 'accept', id: o.id }; // sus payı
+    if (o.note === 'sus' && guilty(s, q.id)) { const w = hushPrice(s, p, q); return w != null && o.give.cash >= w ? { a: 'accept', id: o.id } : { a: 'refuse', id: o.id, why: w == null ? 'Bunu saklamam.' : `En az ${w} altın isterim.` }; }
     if (o.k === 'plot') {
       const z = P(s, o.x), no = why => ({ a: 'refuse', id: o.id, why }); if (!z || z.dead || barred(s)) return no('Bu gece olmaz.');
       if (p.plot) return no('Bu gece için sözüm var.'); if (p.grudge === q.id) return no('Sana bir daha güvenmem.'); if (mate(s, p.id) === z.id && rnd() < 0.7) return no('O benim ortağım.');
@@ -106,6 +113,7 @@ export function botDeal(s, p) {
     const gw = w(o.give, true), aw = w(o.get, false); if (ok && gw >= aw + gift) return { a: 'accept', id: o.id };
     return { a: 'refuse', id: o.id, why: o.note === 'sus' ? 'O kadar veremem.' : gw === 0 ? 'Karşılığında bir şey vermiyorsun.' : gw >= aw + gift ? 'Buna gücüm yetmez.' : gift && gw >= aw ? 'Sana eyalet tamamlatmam.' : gw >= (aw + gift) * 0.75 ? 'Yaklaştın, biraz daha ver.' : 'Çok az.' };
   }
+  if (bribe(s) === p) return { a: 'offer', k: 'trade', to: s.consul, sus: true, cash: Math.min(p.cash, Math.round(s.prevLoot.n * (0.25 + rnd() * 0.2) / 10) * 10) };
   if (s.phase !== 'turn' || s.offers.some(x => x.from === p.id)) return null;
   if (voteKind(s) === 'elect' && rnd() < 0.12 && candidates(s).includes(p)) { const c = foes(s, p).filter(q => !q.vow && !limitBad(s, p, 'oy', q)); if (c.length) { const q = c.find(q => q.id === mate(s, p.id)) || pick(c); return { a: 'offer', k: 'oy', to: q.id, x: p.id, cash: mate(s, p.id) === q.id ? 0 : p.cash > 500 ? pick([50, 100]) : 0 }; } }
   if (!p.plot && p.cards.includes('hancer') && !askBad(s, p) && !barred(s) && rnd() < (danger(s, p).cand || p.grudge === danger(s, p).id && mind(p).kin > 20 || rep(s, danger(s, p)) > winAt(s) - 5 ? 0.8 : 0.35) * mind(p).plan) { // Suikast için ortak arar

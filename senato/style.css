@@ -219,3 +219,7 @@ details{background:var(--bg2);border-radius:13px;padding:0 14px}details[open]{pa
 .act{transition:opacity .2s}.yuruyor{opacity:.35;pointer-events:none}
 .ppl:has(>:nth-child(5)):not(:has(>:nth-child(6))){grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.ppl:has(>:nth-child(5)):not(:has(>:nth-child(6))) button{padding:6px 1px}
 .ppl:has(>:nth-child(5)):not(:has(>:nth-child(6))) b{font-size:clamp(12.500px,3.6vw,15px)}.ppl:has(>:nth-child(5)):not(:has(>:nth-child(6))) b::before{width:7px;height:7px;margin-right:3px}
+.etki{margin:2px 0 0;font-size:16px;line-height:1.3;text-align:center;color:var(--mut)}.etki b{color:var(--ink);font-size:17px}
+.bag2.kacis g{transition:transform .35s cubic-bezier(.3,1.4,.5,1),opacity .35s}.bag2.koptu #z1{transform:translate(-9px,5px) rotate(-14deg)}.bag2.koptu #z2{transform:translate(9px,5px) rotate(14deg)}.kese.dar{width:62px}.kacankese{width:58px}.kacankese svg{display:block;width:100%}
+.pusu{display:flex;align-items:flex-end;gap:16px}.pusu svg{display:block;width:100%}.pusu span{width:52px;display:block}.pusu i{width:40px;display:block}
+.muhurm{display:flex;align-items:center;gap:13px;text-align:left;width:100%;padding:10px 14px}.muhurm svg{width:54px;flex:none}.muhurm small{display:block;color:var(--mut)}.panel.sus{border-left:3px solid var(--no)}
