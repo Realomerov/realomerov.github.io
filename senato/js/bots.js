@@ -55,7 +55,8 @@ export function botMove(s, p) {
   if (s.phase === 'result') return { a: 'ok', veto: s.out.pass && !s.out.veto && p.cards.includes('veto') && score(s.law) < -40 };
   const pot = pactOf(s, p.id)?.pot || 0;
   const go = p.cards.includes('hancer') && s.fx.barista !== s.round && (D.cand ? 0.95 : need(s) === 1 ? 0.6 : rep(s, D) >= 13 ? 0.8 : rep(s, D) >= 10 ? 0.55 : p.goal?.k === 'hancer' && !p.claimed ? 0.2 : 0.05) > rnd();
-  return { a: 'night', dagger: go ? D.id : null, steal: pot >= 125 && rnd() < (p.goal?.k === 'kasa' && !p.claimed ? 0.6 : pot / 2200) };
+  const plan = p.plot && !P(s, p.plot.x).dead && p.cards.includes('hancer') && s.fx.barista !== s.round && rnd() < 0.88; // arada sözünü tutmaz
+  return { a: 'night', dagger: plan ? p.plot.x : go && !p.plot ? D.id : null, steal: pot >= 125 && rnd() < (p.goal?.k === 'kasa' && !p.claimed ? 0.6 : pot / 2200) };
 }
 export function botDeal(s, p) {
   if (p.dead || ['lobby', 'goal', 'end'].includes(s.phase)) return null;
@@ -64,6 +65,12 @@ export function botDeal(s, p) {
     const q = P(s, o.from);
     if (o.k === 'pact') return { a: !pactOf(s, p.id) && !pactOf(s, q.id) && p.traitor < s.round && q.traitor < s.round && rep(s, q) < 15 ? 'accept' : 'refuse', id: o.id };
     if (o.k === 'trade' && s.prevLoot?.p === p.id && s.consul === q.id && !o.get.tiles.length && !o.get.inf && o.get.cash <= Math.min(p.cash, s.prevLoot.n)) return { a: 'accept', id: o.id }; // sus payı
+    if (o.k === 'plot') {
+      const z = P(s, o.x), no = why => ({ a: 'refuse', id: o.id, why }); if (!z || z.dead || s.fx.barista === s.round) return no('Bu gece olmaz.');
+      if (p.plot) return no('Bu gece için sözüm var.'); if (mate(s, p.id) === z.id && rnd() < 0.7) return no('O benim ortağım.');
+      if (!p.cards.includes('hancer')) return rnd() < 0.12 ? { a: 'accept', id: o.id } : no('Bende o iş için gereken yok.');
+      return z === danger(s, p) || rep(s, z) >= rep(s, p) || rnd() < 0.4 ? { a: 'accept', id: o.id } : no('Onunla derdim yok. Önde olanı konuşalım.');
+    }
     if (o.k === 'split') return { a: rnd() < 0.6 ? 'accept' : 'refuse', id: o.id };
     const w = (x, get) => x.cash + x.inf * 130 + x.cards.length * 110 + x.tiles.reduce((a, i) => a + value(s, i) * (get ? 1.1 + same(s, p.id, i) * 0.45 : 1.5 + same(s, p.id, i) * 0.4) + 60, 0);
     // Karşı tarafa eyalet tamamlatmak pahalıdır.
@@ -73,6 +80,9 @@ export function botDeal(s, p) {
     return { a: 'refuse', id: o.id, why: !ok ? 'Bende o yok.' : gift && gw >= aw ? 'Sana eyalet tamamlatmam.' : gw >= (aw + gift) * 0.75 ? 'Yaklaştın, biraz daha ver.' : 'Çok az.' };
   }
   if (s.phase !== 'turn' || s.offers.some(x => x.from === p.id)) return null;
+  if (!p.plot && p.cards.includes('hancer') && s.fx.barista !== s.round && rnd() < 0.12) { // Suikast için ortak arar
+    const D = danger(s, p), c = foes(s, p).filter(q => q !== D && !q.plot && mate(s, q.id) !== D.id); if (rep(s, D) >= 4 && c.length) return { a: 'offer', k: 'plot', to: pick(c).id, x: D.id };
+  }
   if (!pactOf(s, p.id) && p.traitor < s.round && rnd() < 0.15) { const c = foes(s, p).filter(q => !pactOf(s, q.id) && q.traitor < s.round); if (c.length) return { a: 'offer', k: 'pact', to: best(c, q => -rep(s, q)).id }; }
   if (rnd() < 0.2) { // Eyaletini büyütecek şehre teklif
     const c = foes(s, p).flatMap(q => cities(s, q.id)).filter(i => same(s, p.id, i)); if (c.length) { const i = pick(c), pay = Math.round(value(s, i) * (1.5 + rnd() * 0.6) / 10) * 10 + 60; if (p.cash > pay + 80) return { a: 'offer', k: 'trade', to: s.tiles[i].o, give: { cash: pay }, get: { tiles: [i] } }; }

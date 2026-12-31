@@ -46,3 +46,11 @@ console.log('konsülün ortağı tamam');
   E.P(s, 'p0').here = 'gizli'; assert.ok(!JSON.stringify(E.view(s, 'p2')).includes('gizli')); assert.equal(E.view(s, 'p0').players[0].here, 'gizli');
 }
 console.log('eşitlik tamam');
+{ // suikast planı: hedef görmez, iki hançer tutar; sözünü tutmayan belli olur
+  const s = mk(); const [a, b, z, w] = s.players; a.cards = ['hancer']; b.cards = ['hancer']; no(s, a.id, { a: 'offer', k: 'plot', to: b.id, x: a.id });
+  ok(s, a.id, { a: 'offer', k: 'plot', to: b.id, x: z.id }); assert.equal(E.view(s, z.id).offers.length, 0); ok(s, b.id, { a: 'accept', id: s.offers[0].id });
+  for (const q of [z, w]) assert.ok(!E.view(s, q.id).players.some(p => p.plot)); assert.equal(E.view(s, a.id).players[0].plot.x, z.id);
+  elect(s, w.id); s.lawOpts = ['af', 'acikoy']; law(s, 'keep'); s.players.forEach(p => ok(s, p.id, { a: 'vote', v: false })); s.players.forEach(p => ok(s, p.id, { a: 'ok' })); a.cards = ['hancer']; b.cards = ['hancer']; z.cards = []; const r = z.rep, ra = a.rep;
+  s.players.forEach(p => ok(s, p.id, { a: 'night', dagger: p === a || p === b ? z.id : null })); assert.equal(z.rep, r - 4); assert.equal(a.rep, ra + 2); assert.ok(!a.plot);
+}
+console.log('suikast planı tamam');
