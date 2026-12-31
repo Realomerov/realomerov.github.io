@@ -143,3 +143,11 @@ console.log('suikast planı tamam');
   ok(s, 'p2', { a: 'offer', k: 'trade', to: 'p0', give: { cash: 350 }, get: { inf: 1 } }); p.cash = 100; ok(s, 'p1', { a: 'vote', v: null }); assert.ok(!s.offers.length); assert.ok(p.priv.some(z => /teklifin düştü/.test(z.t)));
   const t = mk(); t.stage = 'act'; no(t, t.cur, { a: 'inf' }); const o = mk(); o.phase = 'present'; o.lawOpts = ['senlik', 'af']; o.law = null; E.revive(o); assert.ok(!o.lawOpts.includes('senlik')); console.log('eğlence düzeltmeleri tamam');
 }
+
+{ // gizli anlaşmalar kayda düşmez: oy sözü ve şehirsiz takas; şehir takası görünür
+  const s = mk(); elect(s, 'p0'); s.lawOpts = ['af', 'barista']; s.deck = []; const [a, b] = ['p1', 'p2'].map(i => E.P(s, i)); a.cash = b.cash = 900; const n = s.log.length, h = s.hist.length, yes = () => ok(s, 'p2', { a: 'accept', id: s.offers.at(-1).id });
+  law(s, 'keep'); const m = s.log.length; ok(s, 'p1', { a: 'offer', k: 'oy', to: 'p2', x: 'evet', cash: 50 }); yes(); ok(s, 'p1', { a: 'offer', k: 'trade', to: 'p2', give: { cash: 100 }, get: { inf: 1 } }); yes();
+  assert.equal(s.log.length, m); assert.ok(s.hist.length >= h + 2); for (const i of ['p0', 'p3']) assert.ok(!/oy sözü|O1 verdi/.test(JSON.stringify(E.view(s, i))));
+  s.tiles[1].o = 'p1'; ok(s, 'p1', { a: 'offer', k: 'trade', to: 'p2', give: { tiles: [1] }, get: { cash: 50 } }); yes(); assert.match(s.log.at(-1).t, /O1 ile O2 anlaştı: .* el değiştirdi/);
+  s.log.push({ r: 1, t: 'O1 ile O2 gizlice anlaştı.' }); E.revive(s); assert.ok(!s.log.some(l => /gizlice/.test(l.t))); console.log('gizli anlaşma tamam');
+}

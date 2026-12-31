@@ -419,11 +419,11 @@ function deal(s, p, a) {
     const mv = (A, B, x) => { A.cash -= x.cash; B.cash += x.cash; A.inf -= x.inf; B.inf += x.inf; x.tiles.forEach(i => s.tiles[i].o = B.id); x.cards.forEach(k => { A.cards.splice(A.cards.indexOf(k), 1); B.cards.push(k); }); };
     [[p, o.give], [q, o.get]].forEach(([b, x]) => { if (x.tiles.length || x.inf) b.lent = s.round; });
     mv(q, p, o.give); mv(p, q, o.get); const n = [...o.give.tiles, ...o.get.tiles].map(i => T[i].n);
-    log(s, `${q.name} ile ${p.name} anlaştı${n.length ? ': ' + n.join(', ') + ' el değiştirdi' : '. Neyin el değiştirdiği bilinmiyor'}.`); secret(s, `${q.name} verdi: ${sideText(o.give)}. ${p.name} verdi: ${sideText(o.get)}.`); tell(q, `${p.name} kabul etti. Aldığın: ${sideText(o.get)}. Verdiğin: ${sideText(o.give)}.`, 1);
+    if (n.length) log(s, `${q.name} ile ${p.name} anlaştı: ${n.join(', ')} el değiştirdi.`); /* şehir haritada görünür; altın, nüfuz, kart ve sus payı gizli kalır */ secret(s, `${q.name} verdi: ${sideText(o.give)}. ${p.name} verdi: ${sideText(o.get)}.`); tell(q, `${p.name} kabul etti. Aldığın: ${sideText(o.get)}. Verdiğin: ${sideText(o.give)}.`, 1);
   } else if (o.k === 'pact') { const e = frozen(s, p, q) || canPact(s, p, q); if (e) return e; s.pacts.push({ id: uid(), m: [q.id, p.id], pot: 0, age: 0 }); log(s, `${q.name} ile ${p.name} ortak oldu.`); [[p, q], [q, p]].forEach(([a, b]) => tell(a, `${b.name} ile ortak oldun. Birbirinize vergi yok, ortak kasanız her tur büyüyecek.`, 1)); }
   else if (o.k === 'oy') {
     const e = vowBad(s, p, o.x) || (o.cash && frozen(s, p, q)); if (e) { drop(); return e; } if (q.cash < o.cash) { drop(); return 'Karşı tarafın altını yetmiyor.'; }
-    q.cash -= o.cash; p.cash += o.cash; p.vow = { x: o.x, w: q.id }; if (s.phase !== 'turn') delete s.sub[p.id]; /* oyunu vermişse yeniden verir */ tell(q, `${p.name} söz verdi: ${vowText(s, o.x)}. `.trim(), 1); log(s, `${q.name} ile ${p.name} gizlice anlaştı.`); secret(s, `${p.name}, ${q.name} oyuncusuna ${o.cash ? o.cash + ' altına ' : ''}oy sözü verdi: ${vowText(s, o.x)}.`);
+    q.cash -= o.cash; p.cash += o.cash; p.vow = { x: o.x, w: q.id }; if (s.phase !== 'turn') delete s.sub[p.id]; /* oyunu vermişse yeniden verir */ tell(q, `${p.name} söz verdi: ${vowText(s, o.x)}. `.trim(), 1); /* kayda düşmez: oyun sonunda sırlarda çıkar */ secret(s, `${p.name}, ${q.name} oyuncusuna ${o.cash ? o.cash + ' altına ' : ''}oy sözü verdi: ${vowText(s, o.x)}.`);
   }
   else if (o.k === 'plot') {
     const z = P(s, o.x), e = plotBad(s, p, q, z); if (e) { drop(); return e; }
@@ -453,6 +453,7 @@ export function act(s, id, a) {
 }
 // Eski sürümle başlamış kaydı yeni kurallara uydurur ve takılı kaldıysa yürütür.
 export function revive(s) { const d = newGame(s.hostPid); for (const k in d) if (s[k] === undefined) s[k] = d[k]; s.deck = s.deck.filter(c => CARDS[c]); s.players.forEach(p => { p.cards = p.cards.filter(c => CARDS[c]); if (p.ai && s.phase !== 'lobby') p.mind ??= pick(Object.keys(MINDS)); p.hp ??= p.wound ? R.hp - 1 : R.hp; }); 
+  s.log = s.log.filter(l => !/ gizlice anlaştı\.$|Neyin el değiştirdiği bilinmiyor/.test(l.t)); // eski kayıttaki sızıntılar
   // Kaldırılan yasalar eski kayıtta duruyorsa yerine geçerli bir yasa konur.
   const L = Object.keys(LAWS); if (s.law && !LAWS[s.law.k]) s.law = { k: 'af', x: null }; if (s.lawOpts?.some(k => !LAWS[k])) s.lawOpts = shuffle(L.filter(k => k !== 'denetim')).slice(0, 2);
   advance(s); return s; }
