@@ -32,7 +32,7 @@ export const CARDS = {
   hatip: { n: 'Hatip', q: 2, d: 'Sıranda 2 nüfuz kazan.', s: 'Üç saat konuştu. Kimse ne dediğini hatırlamıyor, herkes alkışladı.' },
   santaj: { n: 'Şantaj', q: 2, d: 'Sıranda bir rakipten 150 altın al. Kimin yaptığını herkes görür.', s: 'Güzel villa. Yanarsa yazık olur.' },
   hekim: { n: 'Hekim', q: 1, d: 'Gece 1 kalbini geri kazan. O gece ölürsen işe yaramaz.', s: 'Yunan, pahalı ve şaşırtıcı biçimde ayık.' },
-  fitne: { n: 'Fitne', q: 2, d: 'Gece başkalarının ortaklığını boz. Kasaları yarı yarıya bölünür. Kimin yaptığı bilinmez.', s: 'Bir fısıltı yeter, gerisini onlar halleder.' },
+  fitne: { n: 'Fitne', q: 2, d: 'Gece başkalarının ortaklığını 1 tur askıya al: o tur kasaları büyümez, birbirlerine vergi öderler. Kimin yaptığı bilinmez.', s: 'Bir fısıltı yeter, gerisini onlar halleder.' },
   hirsiz: { n: 'Hırsız', q: 2, d: 'Gece bir rakipten rastgele bir kart çal. Kimin yaptığı bilinmez.', s: 'Kalabalıkta çarpışan o kibar adam.' },
 };
 export const LAWS = {

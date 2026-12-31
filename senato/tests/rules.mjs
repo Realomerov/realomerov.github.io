@@ -128,5 +128,11 @@ console.log('suikast planı tamam');
   day('mimar', () => ({ i: 1 }), (s, p, q, go) => { no(s, p.id, { a: 'card', k: 'mimar', i: 1 }); s.tiles[1].o = p.id; p.pos = 5; const d = E.devCost(s, 1, p.id); go(); assert.equal(s.tiles[1].l, 1); assert.equal(p.cash, 1000 - d); });
   const s = mk(), [a, b, c] = s.players; s.phase = 'night'; s.sub = {}; s.cur = null; s.round = 3; a.cards = ['fitne']; b.cards = ['hekim']; b.hp = 1; c.cards = ['hekim']; c.hp = 3; s.pacts = [{ id: 'x', m: [b.id, c.id], pot: 100, age: 2 }];
   const N = (p, card) => ({ a: 'night', card }); no(s, c.id, N(c, { k: 'hekim' })); no(s, b.id, N(b, { k: 'fitne', to: a.id })); ok(s, a.id, N(a, { k: 'fitne', to: b.id })); ok(s, b.id, N(b, { k: 'hekim' })); for (const p of s.players) if (s.phase === 'night' && !s.sub[p.id]) ok(s, p.id, { a: 'night' });
-  assert.equal(b.hp, 2); assert.equal(s.pacts.length, 0); assert.ok(s.last.news.some(n => /fitne/.test(n.t)) && !s.last.news.some(n => n.t.includes(a.name) && /fitne/.test(n.t))); console.log('yeni kartlar tamam');
+  assert.equal(b.hp, 2); assert.equal(s.pacts.length, 1); assert.equal(s.pacts[0].pot, 100); assert.ok(E.cold(s, b.id)); s.round++; assert.ok(!E.cold(s, b.id)); assert.ok(s.last.news.some(n => /fitne/.test(n.t)) && !s.last.news.some(n => n.t.includes(a.name) && /fitne/.test(n.t))); console.log('yeni kartlar tamam');
+}
+
+{ // çalınan kart gider, yeni turun kartıyla birlikte tek mesajda söylenir; askıdaki ortaklar vergi öder
+  const s = mk(), [a, b] = s.players; s.phase = 'night'; s.sub = {}; s.cur = null; s.round = 3; a.cards = ['hirsiz']; b.cards = ['veto']; ok(s, a.id, { a: 'night', card: { k: 'hirsiz', to: b.id } }); for (const p of s.players) if (s.phase === 'night' && !s.sub[p.id]) ok(s, p.id, { a: 'night' });
+  assert.ok(a.cards.includes('veto')); assert.equal(b.cards.length, 1); assert.ok(b.priv.some(z => z.b === 1 && /Veto kartın çalındı! Yeni tur için .+ çektin/.test(z.t))); assert.ok(!b.robbed);
+  for (const c of [0, 1]) { const t = mk(), p = E.P(t, t.cur), q = t.players.find(z => z !== p); t.pacts = [{ id: 'x', m: [p.id, q.id], pot: 0, age: 1, cold: c ? t.round : 0 }]; t.tiles[3].o = q.id; t.stage = 'pick'; t.dice = [1, 2]; p.pos = 0; p.cash = 1000; ok(t, p.id, { a: 'go', n: 3 }); assert.equal(p.cash < 1000, !!c); } console.log('hırsız ve fitne tamam');
 }

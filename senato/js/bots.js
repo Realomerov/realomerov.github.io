@@ -1,6 +1,6 @@
 // Bot aklı: eksik oyuncuyu tamamlar, kopan oyuncunun yerine geçer.
 import { T, LAWS, PROV, R, MINDS } from './data.js';
-import { P, canDev, limitBad, devFar, strife, alive, owned, cities, hasProv, rent, rep, value, devCost, barred, askBad, pactOf, mate, need, goalDone, candidates, ports, voteKind, winAt } from './engine.js';
+import { P, cold, canDev, limitBad, devFar, strife, alive, owned, cities, hasProv, rent, rep, value, devCost, barred, askBad, pactOf, mate, need, goalDone, candidates, ports, voteKind, winAt } from './engine.js';
 const rnd = Math.random, pick = a => a[Math.floor(rnd() * a.length)], best = (a, f) => a.map(x => [x, f(x) + rnd()]).sort((x, y) => y[1] - x[1])[0]?.[0];
 const same = (s, id, i) => T[i].g ? cities(s, id).filter(j => T[j].g === T[i].g && j !== i).length : ports(s, id).length;
 const mind = p => MINDS[p.mind] || { soz: 0.88, kasa: 1, cal: 0.45, ihbar: 1, plan: 1, oy: 1, kin: 10, hirs: 1 };
@@ -9,7 +9,7 @@ const danger = (s, p) => best(foes(s, p), q => rep(s, q) * 3 + (q.cand ? 40 : re
 function spot(s, p, i) {
   const t = T[i]; if (!t.p) return { forum: 150, surgun: -40, tapinak: p.cash > 400 ? 140 : 10, arena: p.cash > 300 ? 60 : 5, E: p.cards.length < 4 ? 70 : 0, O: 15 }[t.k];
   const o = s.tiles[i].o; if (!o) return p.cash >= t.p ? 110 + same(s, p.id, i) * 60 + (T[i].g && Object.keys(PROV).length ? 0 : 10) : 0;
-  return o === p.id ? (T[i].g && s.tiles[i].l < 2 && p.cash > T[i].p ? 95 : 10) : mate(s, p.id) === o ? 5 : -rent(s, i) * (p.cash < rent(s, i) * 1.5 ? 2 : 0.8);
+  return o === p.id ? (T[i].g && s.tiles[i].l < 2 && p.cash > T[i].p ? 95 : 10) : mate(s, p.id) === o && !cold(s, p.id) ? 5 : -rent(s, i) * (p.cash < rent(s, i) * 1.5 ? 2 : 0.8);
 }
 function lawScore(s, p, l) {
   const D = danger(s, p);

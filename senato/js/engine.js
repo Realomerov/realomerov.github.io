@@ -28,6 +28,7 @@ export function rent(s, i) {
 export const rep = (s, p) => p.rep + owned(s, p.id).reduce((a, i) => a + 1 + s.tiles[i].l, 0) + 3 * provs(s, p.id).length;
 export const net = (s, p) => p.cash + owned(s, p.id).reduce((a, i) => a + value(s, i), 0);
 export const pactOf = (s, id) => s.pacts.find(x => x.m.includes(id));
+export const cold = (s, id) => pactOf(s, id)?.cold === s.round; // fitne: ortaklık bu tur askıda
 export const mate = (s, id) => { const x = pactOf(s, id); return x ? x.m.find(m => m !== id) : null; };
 export const level = c => c < 300 ? 'Fakir' : c < 800 ? 'Orta' : 'Zengin';
 export const barred = s => s.round < R.stab || s.fx.barista === s.round; // bu gece hançer yok
@@ -131,13 +132,15 @@ function startRound(s) {
     if (hasProv(s, p.id, 'S')) sum += 100;
     if (hasProv(s, p.id, 'M')) p.rep++;
     p.cash += sum; if (sum) tell(p, `${s.round}. tur geliri: ${sum} altın.`);
-    if (s.round > 1) draw(s, p, hasProv(s, p.id, 'N') ? 2 : 1);
+    const had = p.cards.length; if (s.round > 1) draw(s, p, hasProv(s, p.id, 'N') ? 2 : 1);
+    // Çalınan kart ile yeni turun kartı aynı anda gelir: tek mesajda söylenmezse el hiç eksilmemiş görünür.
+    if (p.robbed) { const g = p.cards.slice(had).map(k => CARDS[k].n).join(' ve '); tell(p, `Gece ${p.robbed.map(k => CARDS[k].n).join(' ve ')} kartın çalındı! ${g ? `Yeni tur için ${g} çektin.` : 'Yeni kart da çekemedin.'}`, 1); delete p.robbed; }
   }
   const tr = tribute(s.round);
   if (tr) { log(s, `Barbarlar kapıda! Herkes ${tr} altın haraç ödüyor.`); tellAll(s, `Barbarlar kapıda! Herkes ${tr} altın haraç ödedi.`); for (const p of alive(s).sort((a, b) => net(s, a) - net(s, b))) if (alive(s).length > 1) charge(s, p, tr, null, true); }
   for (const p of s.players) { if (p.dead && p.cards.length) { s.deck = shuffle([...s.deck, ...p.cards]); p.cards = []; } p.held = goalNow(s, p) && p.lent !== s.round - 1; }
   s.offers = s.offers.filter(o => o.k !== 'plot'); s.players.forEach(p => { p.plot = p.vow = null; });
-  for (const x of s.pacts) { x.pot += 50 + 25 * x.age; x.age++; }
+  for (const x of s.pacts) if (x.cold !== s.round) { x.pot += 50 + 25 * x.age; x.age++; }
   log(s, `Yeni tur başladı.${s.round === R.safe + 1 ? ' Dikkat: artık iflas eden elenir.' : ''}${s.round === R.crisis + 1 ? ' Barbarlar göründü: haraç her tur artacak.' : ''}`);
   s.queue = s.order.map((_, i) => s.order[(i + s.round - 1) % s.order.length]);
   phase(s, 'turn'); nextTurn(s);
@@ -163,8 +166,8 @@ function land(s, viaPort) {
   if (t.p) {
     p.here = own.o === p.id ? `${t.n} senin.` : !own.o && p.cash < t.p ? `${t.n} sahipsiz ama paran yetmedi.` : '';
     if (own.o && own.o !== p.id) {
-      const o = P(s, own.o), r = rent(s, i); p.here = mate(s, p.id) === o.id ? `${t.n} ortağının, vergi yok.` : r ? `${r} altın vergi ödedin. Alan: ${o.name}.` : `${t.n} şu an vergi getirmiyor, ödemedin.`;
-      if (mate(s, p.id) === o.id) log(s, `${p.name}, ortağı ${o.name} sayesinde ${t.n} için vergi ödemedi.`);
+      const o = P(s, own.o), r = rent(s, i), friend = mate(s, p.id) === o.id && !cold(s, p.id); p.here = friend ? `${t.n} ortağının, vergi yok.` : r ? `${r} altın vergi ödedin. Alan: ${o.name}.` : `${t.n} şu an vergi getirmiyor, ödemedin.`;
+      if (friend) log(s, `${p.name}, ortağı ${o.name} sayesinde ${t.n} için vergi ödemedi.`);
       else if (r) { log(s, `${p.name}, ${t.n} için ${o.name} oyuncusuna ${r} altın vergi ödüyor.`); s.flash = { id: uid(), k: 'rent', p: p.id, o: o.id, r, i }; charge(s, p, r, o, true); if (p.dead) return afterLand(s); }
     }
     if (t.k === 'port' && !viaPort && ports(s, p.id).length) return ask({ k: 'port', buy: !own.o && p.cash >= t.p });
@@ -249,10 +252,10 @@ function doShade(s, news) {
     if (x.k === 'hekim') { const p = P(s, x.by); if (!p.dead && p.hp < R.hp) { p.hp++; tell(p, 'Hekim geldi: 1 kalbin iyileşti.', 1); news.push({ k: 'heal', t: `${p.name} gece hekim çağırdı: 1 kalbi iyileşti.` }); } continue; }
     const p = P(s, x.by), q = P(s, x.k === 'sabotaj' ? s.tiles[x.i].o : x.to); if (!q || q.dead || q === p) continue;
     if (x.k === 'sabotaj') { s.tiles[x.i].dark = s.round + 1; news.push({ k: 'shade', to: q.id, t: `${T[x.i].n} sabote edildi: bu tur gelir ve vergi yok. Fail meçhul.` }); secret(s, `${p.name}, ${T[x.i].n} şehrini sabote etti.`); }
-    else if (x.k === 'fitne') { const y = pactOf(s, q.id); if (!y || y.m.includes(p.id)) continue; const m = y.m.map(id => P(s, id)), h = Math.floor(y.pot / 2); s.pacts = s.pacts.filter(z => z !== y); m.forEach((z, i) => { z.cash += h; tell(z, `Araya fitne girdi: ${m[1 - i].name} ile ortaklığın bozuldu. Payın ${h} altın.`, 1); }); news.push({ k: 'shade', t: `${m[0].name} ile ${m[1].name} arasına fitne girdi, ortaklık bozuldu. Fail meçhul.` }); secret(s, `${p.name}, ${m[0].name} ile ${m[1].name} arasına fitne soktu.`); }
+    else if (x.k === 'fitne') { const y = pactOf(s, q.id); if (!y || y.m.includes(p.id)) continue; const m = y.m.map(id => P(s, id)); y.cold = s.round + 1; m.forEach((z, i) => tell(z, `Araya fitne girdi: ${m[1 - i].name} ile ortaklığınız bu tur askıda. Kasa büyümez, birbirinize vergi ödersiniz.`, 1)); news.push({ k: 'shade', t: `${m[0].name} ile ${m[1].name} arasına fitne girdi: ortaklıkları bu tur askıda. Fail meçhul.` }); secret(s, `${p.name}, ${m[0].name} ile ${m[1].name} arasına fitne soktu.`); }
     else if (x.k === 'iftira') { const n = Math.min(2, q.inf); q.inf -= n; news.push({ k: 'shade', to: q.id, t: `${q.name} hakkında çirkin bir iftira dolaşıyor${n ? `: −${n} nüfuz` : ', ama kaybedecek nüfuzu yok'}. Fail meçhul.` }); secret(s, `${p.name}, ${q.name} oyuncusuna iftira attı.`); }
     else if (!q.cards.length || p.dead) news.push({ k: 'shade', t: `${q.name} evinde bir hırsız gezindi, ama eli boş döndü.` });
-    else { const [c] = q.cards.splice(rnd(q.cards.length), 1); p.cards.push(c); tell(p, `${q.name} oyuncusundan ${CARDS[c].n} çaldın.`); tell(q, `Gece biri ${CARDS[c].n} kartını çaldı!`, 1); news.push({ k: 'shade', to: q.id, t: `${q.name} bir kartını çaldırdı. Fail meçhul.` }); secret(s, `${p.name}, ${q.name} oyuncusundan ${CARDS[c].n} çaldı.`); }
+    else { const [c] = q.cards.splice(rnd(q.cards.length), 1); p.cards.push(c); tell(p, `${q.name} oyuncusundan ${CARDS[c].n} çaldın.`); q.robbed = [...(q.robbed || []), c]; news.push({ k: 'shade', to: q.id, t: `${q.name} bir kartını çaldırdı. Fail meçhul.` }); secret(s, `${p.name}, ${q.name} oyuncusundan ${CARDS[c].n} çaldı.`); }
   }
   s.shade = [];
 }
@@ -525,7 +528,7 @@ export function view(s, id) {
   return { ...pub, me: id, left: deadline ? Math.max(0, deadline - Date.now()) : null, offers: offers.filter(o => o.from === id || o.to === id), sub: sub[id] ? { [id]: sub[id] } : {}, voted: Object.keys(sub), acks: seen?.[id] || [], stabbed,
     treasury: inn ? treasury : null, prevLoot: con && prevLoot?.n && prevLoot.p !== id && !P(s, prevLoot.p).dead ? prevLoot : null, lawOpts: inn && s.phase === 'present' ? lawOpts : [],
     players: players.map(p => {
-      const { secret, mind, grudge, here, plot, vow, asked, used, held, lent, goal, goalOpts, priv, cash, inf, cards, st, shown, ...q } = p, own = p.id === id;
+      const { secret, mind, grudge, robbed, here, plot, vow, asked, used, held, lent, goal, goalOpts, priv, cash, inf, cards, st, shown, ...q } = p, own = p.id === id;
       q.repNow = rep(s, p); q.ready = !needs(s, p.id); if (own) q.hand = cards.length; /* el sayısı geceyi ele verirdi */ q.wealth = p.dead ? '' : level(cash);
       if (own) Object.assign(q, { here, plot, vow, asked, used, held, goal, goalOpts, priv, st, cash, inf, cards }); if (openCash) q.cash = cash; if (end || (s.round > 0 && shown >= s.round)) q.cards = cards; if (end) q.goal = goal;
       return q;
