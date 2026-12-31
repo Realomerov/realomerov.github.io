@@ -75,10 +75,14 @@ function showTime(now) { const x = S.show?.at(-1); if (!x || x.id === shown) ret
 let paused = '';
 function pause(now) { if (!['present', 'result'].includes(S.phase) || (S.phase === 'result' && S.players.some(p => !p.bot && !p.dead))) return false; // insan varken sonucu sayım sahnesi okutur
   const k = [S.epoch, S.round, S.phase].join(); if (k === paused) return false; paused = k; if (S.players.some(p => !p.bot && E.needs(S, p.id))) return false; botAt = Math.max(botAt, now + 2600 * PACE[pace()]); return true; }
+// Sonuç evresinde kimin beklendiği yazmaz (veto kartını ele verirdi). Telefonu kilitli biri masayı durdurmasın: 25 saniyede geçilir.
+let resK = '', resAt = 0;
+function stuck(now) { const k = S.phase === 'result' ? S.out.id : ''; if (k !== resK) { resK = k; resAt = now; } if (!k || now - resAt < 25000 || S.players.filter(p => !p.bot && !p.dead).length < 2) return false; const L = S.players.filter(p => !p.bot && E.needs(S, p.id)); L.forEach(p => E.act(S, p.id, { a: 'ok' })); return L.length > 0; }
 function hostBeat(now) {
   let ch = false;
   for (const p of S.players) if (!p.bot && p.id !== G.ses.id) { const on = now - (seenAt[p.id] || startAt) < 17000; if (p.online !== on) { p.online = on; ch = true; } }
   if (S.deadline && now > S.deadline && S.players.some(p => !p.bot && E.needs(S, p.id))) { E.force(S); if (S.deadline && now > S.deadline) S.deadline = now + S.cfg.timer * 1000; ch = true; }
+  else if (stuck(now)) ch = true;
   else if (looking(now)) { /* sahne ya da gece haberi bitsin */ }
   else if (pause(now)) { /* yeni konsül ya da sonuç okunsun */ }
   else if (now > botAt && !['lobby', 'end'].includes(S.phase)) {
