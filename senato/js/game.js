@@ -47,7 +47,7 @@ function hostRecv(t, m) {
   if (ch) commit(); else if (m.t === 'hello' || (m.n !== undefined && m.n !== S.ver)) net.pub('v/' + p.id, { e: S.epoch, n: S.ver, v: E.view(S, p.id) }, true);
 }
 // Casus kararını vermemiş bir bota yollanırsa bot o an karar verir.
-function spyBot(S, id, a) { const q = a.a === 'spy' && E.P(S, id)?.cards.includes('casus') && E.P(S, a.to); if (q?.bot && S.phase === 'vote' && !S.sub[q.id]) E.act(S, q.id, botMove(S, q)); }
+function spyBot(S, id, a) { const q = a.a === 'spy' && E.P(S, id)?.cards.includes('casus') && E.P(S, a.to); if (q?.bot && S.phase === 'vote') for (let i = 0; i < 4 && !S.sub[q.id]; i++) E.act(S, q.id, botMove(S, q)); } // önce nüfuz alabilir, sonra oy verir
 // Olay, Entrika, vergi ve satın alma görülsün diye botlar biraz bekler.
 let held = '';
 function hold(now) { const f = S.flash; if (!f || f.id === held) return; held = f.id; botAt = Math.max(botAt, now + ({ event: 6200, E: 4000, rent: 2300, buy: 2000, dead: 2500 }[f.k] || 0)); }

@@ -146,3 +146,6 @@ details{background:var(--bg2);border-radius:13px;padding:0 14px}details[open]{pa
 @media(max-height:600px){.tip{display:none}.law{padding:9px 12px;gap:5px}.law h3{font-size:18px}.act{gap:8px;padding-top:2px}.top{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:3px}.me{padding:4px 14px 2px}.ppl:has(>:nth-child(5)) button{min-height:40px;padding:2px}}
 @media(max-width:345px){.inf{gap:4px}.inf span{padding-left:6px;font-size:15px}.inf button{width:42px}.inf .buy{width:60px}.inf .ask{padding:0 9px;margin-left:2px;font-size:16px}.inf b{min-width:22px}}
 .net{position:relative;z-index:10} /* bağlantı uyarısı ve düğmesi bildirimin altında kalmaz */
+.city em{color:var(--gold);font-weight:800}
+.game:has(.ppl>:nth-child(5)) .tc.turn{inset:12% 17% 31%;gap:4px}.game:has(.ppl>:nth-child(5)) .tc .dice svg{width:38px;height:38px}.game:has(.ppl>:nth-child(5)) .cityb{bottom:13%}
+.flat .cap{font-size:18px;line-height:1.15}

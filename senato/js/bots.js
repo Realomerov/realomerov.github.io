@@ -1,6 +1,6 @@
 // Bot aklı: eksik oyuncuyu tamamlar, kopan oyuncunun yerine geçer.
 import { T, LAWS, PROV, R, MINDS } from './data.js';
-import { P, cold, canDev, limitBad, devFar, strife, alive, owned, cities, hasProv, rent, rep, value, devCost, barred, askBad, pactOf, mate, need, goalDone, candidates, ports, voteKind, winAt } from './engine.js';
+import { P, cheapest, cold, canDev, limitBad, devFar, strife, alive, owned, cities, hasProv, rent, rep, value, devCost, barred, askBad, pactOf, mate, need, goalDone, candidates, ports, voteKind, winAt } from './engine.js';
 const rnd = Math.random, pick = a => a[Math.floor(rnd() * a.length)], best = (a, f) => a.map(x => [x, f(x) + rnd()]).sort((x, y) => y[1] - x[1])[0]?.[0];
 const same = (s, id, i) => T[i].g ? cities(s, id).filter(j => T[j].g === T[i].g && j !== i).length : ports(s, id).length;
 const mind = p => MINDS[p.mind] || { soz: 0.88, kasa: 1, cal: 0.45, ihbar: 1, plan: 1, oy: 1, kin: 10, hirs: 1 };
@@ -20,6 +20,7 @@ function lawScore(s, p, l) {
   if (l.k === 'barista') v += p.cand || D === p ? 60 : D.cand ? -60 : 0; if (l.k === 'denetim') v += pactOf(s, p.id) ? -40 : 25; if (l.k === 'af') v += cities(s, p.id).length > 4 ? -25 : 25; return v;
 }
 export function botMove(s, p) {
+  if (p.debt) return { a: 'sell', i: cheapest(s, p) };
   if (goalDone(s, p) && (s.phase !== 'goal')) return { a: 'claim' };
   const F = foes(s, p), D = danger(s, p);
   if (s.phase === 'goal') return { a: 'goal', i: rnd() < 0.5 ? 0 : 1 };
@@ -49,7 +50,7 @@ export function botMove(s, p) {
     const L = s.prevLoot;
     if (L?.n && L.p !== p.id && !P(s, L.p).dead && !s.hush?.ok) { // Önce sus payı iste; olmazsa ifşa et.
       if (!s.hush && L.n >= 60 && rep(s, P(s, L.p)) < winAt(s) - 3 && rnd() < 0.65) return { a: 'offer', k: 'trade', to: L.p, get: { cash: Math.round(L.n / 20) * 10 }, note: 'sus' };
-      if (s.hush && s.hush.n < 14 && s.offers.some(o => o.id === s.hush.id)) return { a: 'wait' };
+      if (s.hush && s.hush.n < 30 && s.offers.some(o => o.id === s.hush.id)) return { a: 'wait' };
       return { a: 'expose' };
     }
     const mk = k => ({ k, x: LAWS[k].t === 'player' ? D.id : LAWS[k].t === 'prov' ? best(Object.keys(PROV), g => score({ k, x: g })) : null }), l = best(s.lawOpts.map(mk), score);
@@ -95,7 +96,7 @@ export function botDeal(s, p) {
     if (o.k === 'split') return { a: rnd() < 0.6 ? 'accept' : 'refuse', id: o.id };
     const w = (x, get) => x.cash + x.inf * 130 + x.cards.length * 110 + x.tiles.reduce((a, i) => a + value(s, i) * (get ? 1.1 + same(s, p.id, i) * 0.45 : 1.5 + same(s, p.id, i) * 0.4) + 60, 0);
     // Karşı tarafa eyalet tamamlatmak pahalıdır.
-    const gift = o.get.tiles.filter(i => same(s, q.id, i) >= 2 && T[i].g).length * 350;
+    const gift = Object.keys(PROV).filter(g => { const n = o.get.tiles.filter(i => T[i].g === g).length; return n && n + cities(s, q.id).filter(i => T[i].g === g).length >= 3; }).length * 500;
     const ok = o.get.cash <= p.cash && o.get.inf <= p.inf && o.get.tiles.every(i => s.tiles[i].o === p.id);
     const gw = w(o.give, true), aw = w(o.get, false); if (ok && gw >= aw + gift) return { a: 'accept', id: o.id };
     return { a: 'refuse', id: o.id, why: o.note === 'sus' ? 'O kadar veremem.' : !ok ? 'Bende o yok.' : gw === 0 ? 'Karşılığında bir şey vermiyorsun.' : gift && gw >= aw ? 'Sana eyalet tamamlatmam.' : gw >= (aw + gift) * 0.75 ? 'Yaklaştın, biraz daha ver.' : 'Çok az.' };

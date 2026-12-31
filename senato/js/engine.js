@@ -40,7 +40,7 @@ export const useKey = (s, k) => k === 'oy' ? 'oy-' + voteKind(s) : k;
 export const askedTo = (s, p, k) => { const u = p.used?.[useKey(s, k)]; return u && u.r === s.round ? u.to : null; };
 export const limitBad = (s, p, k, q) => { const to = askedTo(s, p, k); return to && to !== q?.id ? `Bu ${k === 'oy' ? 'oylamada' : 'tur'} ${k === 'oy' ? 'oy isteme' : k === 'pact' ? 'ortaklık teklifi' : 'takas teklifi'} hakkını ${P(s, to).name} için kullandın.` : null; };
 export const devFar = (s, p) => cities(s, p.id).filter(i => s.tiles[i].l < 2 && s.fresh !== i && i !== p.pos);
-export const tribute = r => Math.max(0, r - R.crisis) * R.trib;
+export const tribute = r => Math.min(R.tribMax, Math.max(0, r - R.crisis) * R.trib);
 // Büyük masada mülk kişi başına az düşer, eşik de alçalır.
 export const winAt = s => s.players.length > 4 ? R.winBig : R.win;
 export const need = s => alive(s).length > 2 ? 2 : 1;
@@ -61,6 +61,7 @@ export const goalText = (s, g) => GOALS[g.k].d + (g.x ? P(s, g.x).name + '.' : '
 export const lawText = (s, l) => LAWS[l.k].n + (l.x ? ': ' + (PROV[l.x]?.n || P(s, l.x).name) : '');
 export function needs(s, id) {
   const p = P(s, id); if (!p) return false;
+  if (debtors(s).length) return !!p.debt && !p.dead; // önce borçlar ödenir
   switch (s.phase) {
     case 'goal': return !p.goal; case 'turn': return s.cur === id; case 'present': return s.consul === id;
     case 'elect': case 'vote': case 'result': return !s.sub[id]; case 'night': return !p.dead && !s.sub[id];
@@ -79,11 +80,16 @@ function draw(s, p, n = 1) {
 // Oynanan kart hemen desteye karışır.
 function spend(s, p, k) { const i = p.cards.indexOf(k); if (i < 0) return false; p.cards.splice(i, 1); s.deck.splice(rnd(s.deck.length + 1), 0, k); return true; }
 const lose = (s, i) => { s.tiles[i] = { o: null, l: 0 }; };
-// Para tahsilatı: yetmezse en ucuz mülkten başlayarak yarı fiyata satılır. Yalnızca vergi borcu oyuncuyu eler.
-function charge(s, p, amt, to, isRent) {
+// Borç için satış: yarı fiyat. Kendiliğinden satılırken en ucuzu gider, tam eyalet en son bozulur.
+export const half = (s, i) => r5(value(s, i) / 2);
+export const cheapest = (s, p) => { const full = i => T[i].g && hasProv(s, p.id, T[i].g) ? 1 : 0; return owned(s, p.id).sort((a, b) => full(a) - full(b) || value(s, a) - value(s, b))[0]; };
+export const debtors = s => s.phase === 'end' ? [] : s.players.filter(p => p.debt && !p.dead);
+function charge(s, p, amt, to, isRent, auto) {
+  // Satacak birden çok mülkü olan insan hangisini satacağını kendi seçer. Borcu ödenebilir olmalı, yoksa seçim anlamsız.
+  if (!auto && !p.bot && !p.debt && p.cash < amt) { const own = owned(s, p.id); if (own.length > 1 && p.cash + own.reduce((a, i) => a + half(s, i), 0) >= amt) { p.debt = { amt, to: to?.id || to || null, rent: !!isRent }; return; } }
   while (p.cash < amt) {
-    const i = owned(s, p.id).sort((a, b) => value(s, a) - value(s, b))[0]; if (i === undefined) break;
-    const v = r5(value(s, i) / 2); p.cash += v; lose(s, i); log(s, `${p.name}, borcu için ${T[i].n} mülkünü ${v} altına bankaya sattı.`); tell(p, `Borcun için ${T[i].n} ${v} altına satıldı.`, 1);
+    const i = cheapest(s, p); if (i === undefined) break;
+    sellOff(s, p, i);
   }
   const paid = Math.min(p.cash, amt); p.cash -= paid;
   if (to === 'hazine') s.treasury += paid; else if (to) to.cash += paid;
@@ -92,8 +98,18 @@ function charge(s, p, amt, to, isRent) {
     const k = isRent ? 2 : 1; p.rep -= k; log(s, `${p.name} borcunu ödeyemedi: −${k} itibar.`);
   }
 }
+function payDebt(s, p, a) {
+  if (a.a !== 'sell' || s.tiles[a.i]?.o !== p.id) return 'Önce borcun için satacağın yeri seç.'; const d = p.debt; sellOff(s, p, a.i);
+  if (p.cash < d.amt && owned(s, p.id).length) return null;
+  delete p.debt; charge(s, p, d.amt, d.to === 'hazine' ? d.to : P(s, d.to), d.rent, true);
+  if (p.dead) { if (s.phase === 'turn' && s.cur === p.id) afterLand(s); else { s.deck = shuffle([...s.deck, ...p.cards]); p.cards = []; if (alive(s).length < 2) finish(s); } }
+  return null;
+}
+function sellOff(s, p, i) {
+    const v = half(s, i); p.cash += v; lose(s, i); log(s, `${p.name}, borcu için ${T[i].n} mülkünü ${v} altına bankaya sattı.`); tell(p, `Borcun için ${T[i].n} ${v} altına satıldı.`, 1);
+}
 function kill(s, p, stab) {
-  p.dead = s.round; p.inf = 0; p.cash = 0; owned(s, p.id).forEach(i => lose(s, i));
+  p.dead = s.round; delete p.debt; p.inf = 0; p.cash = 0; owned(s, p.id).forEach(i => lose(s, i));
   const x = pactOf(s, p.id); if (x) { P(s, mate(s, p.id)).cash += x.pot; s.pacts = s.pacts.filter(y => y !== x); }
   s.offers = s.offers.filter(o => o.from !== p.id && o.to !== p.id && o.x !== p.id); s.players.forEach(q => { if (q.plot?.x === p.id || q.plot?.w === p.id) q.plot = null; if (q.vow?.x === p.id) q.vow = null; });
   log(s, `${p.name} ${stab ? 'suikastta öldü' : 'iflas etti'} ve oyundan elendi. Artık Halk olarak oy veriyor.`);
@@ -128,20 +144,20 @@ function startRound(s) {
   s.round++; s.law = null; s.out = null;
   for (const p of alive(s)) {
     let sum = 0;
-    for (const i of owned(s, p.id)) { sum += income(s, i); if (!dark(s, i)) s.treasury += r5(T[i].p * 0.05); }
+    for (const i of owned(s, p.id)) sum += income(s, i);
     if (hasProv(s, p.id, 'S')) sum += 100;
     if (hasProv(s, p.id, 'M')) p.rep++;
     p.cash += sum; if (sum) tell(p, `${s.round}. tur geliri: ${sum} altın.`);
-    const had = p.cards.length; if (s.round > 1) draw(s, p, hasProv(s, p.id, 'N') ? 2 : 1);
+    const had = p.cards.length; if (s.round > 1) draw(s, p, s.round % 2 + (hasProv(s, p.id, 'N') ? 1 : 0)); // iki turda bir, seçim turunda
     // Çalınan kart ile yeni turun kartı aynı anda gelir: tek mesajda söylenmezse el hiç eksilmemiş görünür.
-    if (p.robbed) { const g = p.cards.slice(had).map(k => CARDS[k].n).join(' ve '); tell(p, `Gece ${p.robbed.map(k => CARDS[k].n).join(' ve ')} kartın çalındı! ${g ? `Yeni tur için ${g} çektin.` : 'Yeni kart da çekemedin.'}`, 1); delete p.robbed; }
+    if (p.robbed) { const g = p.cards.slice(had).map(k => CARDS[k].n).join(' ve '); tell(p, `Gece ${p.robbed.map(k => CARDS[k].n).join(' ve ')} kartın çalındı! ${g ? `Yeni tur için ${g} çektin.` : ''}`.trim(), 1); delete p.robbed; }
   }
   const tr = tribute(s.round);
   if (tr) { log(s, `Barbarlar kapıda! Herkes ${tr} altın haraç ödüyor.`); tellAll(s, `Barbarlar kapıda! Herkes ${tr} altın haraç ödedi.`); for (const p of alive(s).sort((a, b) => net(s, a) - net(s, b))) if (alive(s).length > 1) charge(s, p, tr, null, true); }
   for (const p of s.players) { if (p.dead && p.cards.length) { s.deck = shuffle([...s.deck, ...p.cards]); p.cards = []; } p.held = goalNow(s, p) && p.lent !== s.round - 1; }
   s.offers = s.offers.filter(o => o.k !== 'plot'); s.players.forEach(p => { p.plot = p.vow = null; });
   for (const x of s.pacts) if (x.cold !== s.round) { x.pot += 50 + 25 * x.age; x.age++; }
-  log(s, `Yeni tur başladı.${s.round === R.safe + 1 ? ' Dikkat: artık iflas eden elenir.' : ''}${s.round === R.crisis + 1 ? ' Barbarlar göründü: haraç her tur artacak.' : ''}`);
+  log(s, `Yeni tur başladı.${s.round === R.safe + 1 ? ' Dikkat: artık iflas eden elenir.' : ''}${s.round === R.crisis + 1 ? ` Barbarlar göründü: haraç her tur artacak, en çok ${R.tribMax} altın.` : ''}`);
   s.queue = s.order.map((_, i) => s.order[(i + s.round - 1) % s.order.length]);
   phase(s, 'turn'); nextTurn(s);
 }
@@ -272,7 +288,7 @@ function doElect(s) {
 function present(s) {
   s.cur = null;
   if (P(s, s.consul)?.dead) return setConsul(s, shuffle(alive(s)).sort((a, b) => rep(s, a) - rep(s, b))[0].id);
-  const late = Object.keys(LAWS).filter(k => k !== s.law?.k && !s.lawOpts.includes(k) && !(k === 'denetim' && !s.pacts.length));
+  const late = Object.keys(LAWS).filter(k => k !== s.law?.k && !s.lawOpts.includes(k) && !(k === 'denetim' && !s.pacts.length) && !(k === 'barista' && s.round < R.stab));
   s.lawOpts = shuffle(late).slice(0, 2); s.law = null; phase(s, 'present');
 }
 function doPresent(s, p, a) {
@@ -373,7 +389,7 @@ function finish(s, w) {
 const side = x => ({ cash: x?.cash || 0, inf: x?.inf || 0, tiles: [...new Set(x?.tiles || [])], cards: [...(x?.cards || [])] });
 const okSide = (s, p, x) => { const c = [...p.cards]; return int(x.cash) && int(x.inf) && x.cash <= p.cash && x.inf <= p.inf && x.tiles.every(i => s.tiles[i]?.o === p.id) && x.cards.every(k => { const i = c.indexOf(k); if (i < 0) return false; c.splice(i, 1); return true; }); };
 // Zarı gördükten sonra mal kaçırmak ve gece kararından sonra kart devretmek yok.
-const frozen = (s, a, b) => { for (const p of [a, b]) { if (s.phase === 'turn' && s.cur === p.id && s.stage === 'pick') return `${p.name} zar attı. Takas için hamlesini bekle.`; if (s.phase === 'night' && s.sub[p.id]) return 'Gece kararından sonra takas olmaz.'; } return null; };
+const frozen = (s, a, b) => { for (const p of [a, b]) { if (s.phase === 'turn' && s.cur === p.id && s.stage === 'pick') return p === a ? 'Önce zarını oyna, sonra pazarlık et.' : `${p.name} zar attı. Takas için hamlesini bekle.`; if (s.phase === 'night' && s.sub[p.id]) return 'Gece kararından sonra takas olmaz.'; } return null; };
 // Oy sözü: seçimde bir adaya, oylamada Evet ya da Hayır. Bağlamaz, ama tutulup tutulmadığını isteyen öğrenir.
 export const voteKind = s => s.phase === 'elect' || (s.phase === 'turn' && s.round % 2 && candidates(s).length > 1) ? 'elect' : s.phase === 'vote' ? 'law' : null;
 const vowBad = (s, giver, x) => { const k = voteKind(s); if (!k) return 'Şu an yaklaşan bir oylama yok.'; if (giver.vow) return `${giver.name} oyunu birine söz verdi.`; return k === 'elect' ? candidates(s).some(c => c.id === x) ? null : 'Bu kişi aday olamaz.' : ['evet', 'hayir'].includes(x) ? null : 'Evet ya da Hayır seç.'; };
@@ -419,7 +435,7 @@ function deal(s, p, a) {
     const mv = (A, B, x) => { A.cash -= x.cash; B.cash += x.cash; A.inf -= x.inf; B.inf += x.inf; x.tiles.forEach(i => s.tiles[i].o = B.id); x.cards.forEach(k => { A.cards.splice(A.cards.indexOf(k), 1); B.cards.push(k); }); };
     [[p, o.give], [q, o.get]].forEach(([b, x]) => { if (x.tiles.length || x.inf) b.lent = s.round; });
     mv(q, p, o.give); mv(p, q, o.get); const n = [...o.give.tiles, ...o.get.tiles].map(i => T[i].n);
-    if (n.length) log(s, `${q.name} ile ${p.name} anlaştı: ${n.join(', ')} el değiştirdi.`); /* şehir haritada görünür; altın, nüfuz, kart ve sus payı gizli kalır */ secret(s, `${q.name} verdi: ${sideText(o.give)}. ${p.name} verdi: ${sideText(o.get)}.`); tell(q, `${p.name} kabul etti. Aldığın: ${sideText(o.get)}. Verdiğin: ${sideText(o.give)}.`, 1);
+    if (n.length) log(s, `${q.name} ile ${p.name} anlaştı: ${n.join(', ')} el değiştirdi.`); /* şehir haritada görünür; altın, nüfuz, kart ve sus payı gizli kalır */ secret(s, o.note === 'sus' ? `${p.name}, hırsızlığı duyulmasın diye ${q.name} oyuncusuna ${o.get.cash} altın sus payı ödedi.` : `${q.name} verdi: ${sideText(o.give)}. ${p.name} verdi: ${sideText(o.get)}.`); tell(q, `${p.name} kabul etti. Aldığın: ${sideText(o.get)}. Verdiğin: ${sideText(o.give)}.`, 1);
   } else if (o.k === 'pact') { const e = frozen(s, p, q) || canPact(s, p, q); if (e) return e; s.pacts.push({ id: uid(), m: [q.id, p.id], pot: 0, age: 0 }); log(s, `${q.name} ile ${p.name} ortak oldu.`); [[p, q], [q, p]].forEach(([a, b]) => tell(a, `${b.name} ile ortak oldun. Birbirinize vergi yok, ortak kasanız her tur büyüyecek.`, 1)); }
   else if (o.k === 'oy') {
     const e = vowBad(s, p, o.x) || (o.cash && frozen(s, p, q)); if (e) { drop(); return e; } if (q.cash < o.cash) { drop(); return 'Karşı tarafın altını yetmiyor.'; }
@@ -489,6 +505,7 @@ function route(s, p, a) {
   }
   if (a.a === 'leave' && !host) { p.bot = true; p.online = false; log(s, `${p.name} masadan kalktı, yerine bot oynuyor.`); tellAll(s, `${p.name} masadan kalktı. Yerine bot oynuyor, aynı isimle dönebilir.`); return null; }
   if (host && a.a === 'tobot') { const q = P(s, a.id); if (!q || q === p || q.ai) return 'Olmaz.'; q.bot = !q.bot; log(s, `${q.name} yerine ${q.bot ? 'bot oynuyor' : 'kendisi oynuyor'}.`); return null; }
+  { const d = debtors(s); if (d.length) return p.debt && !p.dead ? payDebt(s, p, a) : `${d.map(q => q.name).join(' ve ')} borcu için mülk satıyor, biraz bekle.`; }
   if (['offer', 'accept', 'refuse'].includes(a.a)) return s.phase === 'goal' ? 'Oyun henüz başlamadı.' : deal(s, p, a);
   if (a.a === 'claim') { if (!goalDone(s, p)) return 'Ajandan henüz tamam değil.'; p.claimed = true; p.rep += R.goal; log(s, `${p.name} gizli ajandasını tamamladı: +${R.goal} itibar.`); s.flash = { id: uid(), k: 'claim', p: p.id }; return null; }
   if (a.a === 'spy') { // Oylamada, oyunu kilitlemiş birinin oyunu gör
@@ -518,6 +535,7 @@ function route(s, p, a) {
 }
 // Süre bitince ya da masa sahibi atlayınca en sade seçim yapılır.
 export function plain(s, p) {
+  if (p.debt) return { a: 'sell', i: cheapest(s, p) };
   switch (s.phase) {
     case 'goal': return { a: 'goal', i: 0 }; case 'elect': return { a: 'elect', to: null }; case 'vote': return { a: 'vote', v: null }; case 'result': return { a: 'ok' }; case 'night': return { a: 'night' };
     case 'present': { const k = s.lawOpts.find(k => !LAWS[k].t) || s.lawOpts[0]; return { a: 'law', k, x: LAWS[k].t === 'prov' ? 'S' : LAWS[k].t ? alive(s).find(q => q !== p).id : null, t: 'keep' }; }
@@ -526,6 +544,7 @@ export function plain(s, p) {
 }
 export function force(s) {
   const ph = s.phase, r = s.round;
+  if (debtors(s).length) { for (const p of debtors(s)) for (let i = 0; i < 40 && p.debt; i++) act(s, p.id, plain(s, p)); return; }
   if (ph === 'turn') { const c = s.cur; for (let i = 0; i < 6 && s.phase === 'turn' && s.cur === c && s.round === r; i++) act(s, c, plain(s, P(s, c))); return; }
   // Botlar atlanmaz: insanlar bitince kendileri karar verir.
   const w = s.players.filter(p => needs(s, p.id)), H = w.filter(p => !p.bot);

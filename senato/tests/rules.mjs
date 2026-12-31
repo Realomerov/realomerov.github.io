@@ -1,4 +1,5 @@
 // node senato/tests/rules.mjs — kurallardaki bilinen açıkların kapalı kaldığını sınar.
+import { T } from '../js/data.js';
 import * as E from '../js/engine.js'; import assert from 'node:assert';
 const mk = (n = 4) => { const s = E.newGame('p0'); for (let i = 0; i < n; i++) E.addPlayer(s, { id: 'p' + i, secret: 'x', name: 'O' + i }); E.act(s, 'p0', { a: 'start' }); s.players.forEach(p => E.act(s, p.id, { a: 'goal', i: 0 })); return s; };
 const ok = (s, id, a) => assert.equal(E.act(s, id, a), null, JSON.stringify(a)), no = (s, id, a) => assert.ok(E.act(s, id, a), 'izin verildi: ' + JSON.stringify(a));
@@ -132,7 +133,7 @@ console.log('suikast planı tamam');
 }
 
 { // çalınan kart gider, yeni turun kartıyla birlikte tek mesajda söylenir; askıdaki ortaklar vergi öder
-  const s = mk(), [a, b] = s.players; s.phase = 'night'; s.sub = {}; s.cur = null; s.round = 3; a.cards = ['hirsiz']; b.cards = ['veto']; ok(s, a.id, { a: 'night', card: { k: 'hirsiz', to: b.id } }); for (const p of s.players) if (s.phase === 'night' && !s.sub[p.id]) ok(s, p.id, { a: 'night' });
+  const s = mk(), [a, b] = s.players; s.phase = 'night'; s.sub = {}; s.cur = null; s.round = 4; a.cards = ['hirsiz']; b.cards = ['veto']; ok(s, a.id, { a: 'night', card: { k: 'hirsiz', to: b.id } }); for (const p of s.players) if (s.phase === 'night' && !s.sub[p.id]) ok(s, p.id, { a: 'night' });
   assert.ok(a.cards.includes('veto')); assert.equal(b.cards.length, 1); assert.ok(b.priv.some(z => z.b === 1 && /Veto kartın çalındı! Yeni tur için .+ çektin/.test(z.t))); assert.ok(!b.robbed);
   for (const c of [0, 1]) { const t = mk(), p = E.P(t, t.cur), q = t.players.find(z => z !== p); t.pacts = [{ id: 'x', m: [p.id, q.id], pot: 0, age: 1, cold: c ? t.round : 0 }]; t.tiles[3].o = q.id; t.stage = 'pick'; t.dice = [1, 2]; p.pos = 0; p.cash = 1000; ok(t, p.id, { a: 'go', n: 3 }); assert.equal(p.cash < 1000, !!c); } console.log('hırsız ve fitne tamam');
 }
@@ -150,4 +151,23 @@ console.log('suikast planı tamam');
   assert.equal(s.log.length, m); assert.ok(s.hist.length >= h + 2); for (const i of ['p0', 'p3']) assert.ok(!/oy sözü|O1 verdi/.test(JSON.stringify(E.view(s, i))));
   s.tiles[1].o = 'p1'; ok(s, 'p1', { a: 'offer', k: 'trade', to: 'p2', give: { tiles: [1] }, get: { cash: 50 } }); yes(); assert.match(s.log.at(-1).t, /O1 ile O2 anlaştı: .* el değiştirdi/);
   s.log.push({ r: 1, t: 'O1 ile O2 gizlice anlaştı.' }); E.revive(s); assert.ok(!s.log.some(l => /gizlice/.test(l.t))); console.log('gizli anlaşma tamam');
+}
+
+{ // borçta satılacak yeri insan seçer, herkes bekler; bot ve ödenemeyen borç kendiliğinden işler
+  const S = () => { const s = mk(), p = E.P(s, s.cur), q = s.players.find(z => z !== p); s.round = 5; s.tiles[39].o = q.id; s.tiles[39].l = 0; s.tiles[1].o = s.tiles[8].o = s.tiles[5].o = p.id; p.bot = false; p.pos = 37; p.cash = 20; s.stage = 'pick'; s.dice = [2, 6]; return [s, p, q]; };
+  { const [s, p, q] = S(), qc = q.cash, r = E.rent(s, 39), need = r <= 20 + [1, 8, 5].reduce((a, i) => a + E.half(s, i), 0); if (need) { ok(s, p.id, { a: 'go', n: 2 }); assert.equal(p.debt.amt, r); assert.ok(E.needs(s, p.id) && !E.needs(s, q.id)); no(s, q.id, { a: 'offer', k: 'pact', to: p.id }); no(s, p.id, { a: 'end' }); no(s, p.id, { a: 'sell', i: 39 });
+    let g = 0; while (p.debt && g++ < 5) ok(s, p.id, { a: 'sell', i: [8, 5, 1].find(i => s.tiles[i].o === p.id) }); assert.ok(!p.debt && !p.dead); assert.equal(q.cash, qc + r); assert.equal(s.stage, 'act'); assert.equal(s.tiles[8].o, null); } else assert.fail('kurulum: borç ödenebilir olmalı ' + r); }
+  { const [s, p] = S(); p.bot = true; ok(s, p.id, { a: 'go', n: 2 }); assert.ok(!p.debt); }
+  { const [s, p] = S(); s.tiles[8].o = s.tiles[5].o = null; ok(s, p.id, { a: 'go', n: 2 }); assert.ok(!p.debt); }
+  { const [s, p] = S(); ok(s, p.id, { a: 'go', n: 2 }); E.force(s); assert.ok(!p.debt && !p.dead); }
+  { const s = mk(), p = s.players[0], g = T.map((x, i) => i).filter(i => T[i].g === 'G'), dear = T.findIndex(x => x.g && x.p > 300); g.concat(dear).forEach(i => { s.tiles[i].o = p.id; }); assert.equal(E.provs(s, p.id).length, 1); assert.equal(E.cheapest(s, p), dear); }
+  assert.equal(E.tribute(7), 0); assert.equal(E.tribute(8), 50); assert.equal(E.tribute(40), 350); console.log('borç tamam');
+}
+{ // kart iki turda bir gelir; hazineye şehirlerden pay gitmez; sus payı sırlarda anlaşılır yazar
+  for (const [r, n] of [[3, 0], [4, 1]]) { const s = mk(); s.phase = 'night'; s.sub = {}; s.cur = null; s.round = r; s.players.forEach(p => p.cards = []); s.tiles[1].o = 'p0'; const h = s.treasury; s.players.forEach(p => ok(s, p.id, { a: 'night' })); assert.equal(s.round, r + 1); s.players.forEach(p => assert.equal(p.cards.length, n)); assert.equal(s.treasury, h); }
+  const s = mk(); elect(s, 'p0'); s.treasury = 400; law(s, 'steal'); rest(s); turns(s); law(s, 'keep'); rest(s); elect(s, 'p1'); ok(s, 'p1', { a: 'offer', k: 'trade', to: 'p0', get: { cash: 60 } }); assert.equal(s.offers[0].note, 'sus'); ok(s, 'p0', { a: 'accept', id: s.offers[0].id }); assert.match(s.hist.at(-1).t, /O0, hırsızlığı duyulmasın diye O1 oyuncusuna 60 altın sus payı ödedi/); console.log('kart hızı ve sus payı tamam');
+}
+
+{ // oyuncunun okuduğu hiçbir cümlede ham kod kalmaz
+  const s = mk(); s.phase = 'night'; s.sub = {}; s.cur = null; s.round = 7; s.players.forEach(p => ok(s, p.id, { a: 'night' })); const all = [...s.log, ...s.players.flatMap(p => p.priv)].map(z => z.t); assert.ok(all.some(z => z.includes('en çok 350 altın'))); assert.ok(!all.some(z => /\$\{|undefined|NaN/.test(z))); console.log('metinler tamam');
 }
