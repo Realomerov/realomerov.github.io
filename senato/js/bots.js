@@ -1,10 +1,10 @@
 // Bot aklı: eksik oyuncuyu tamamlar, kopan oyuncunun yerine geçer.
 import { T, LAWS, PROV, R } from './data.js';
-import { P, alive, owned, cities, hasProv, rent, rep, value, devCost, pactOf, mate, need, goalDone, candidates, ports, voteKind } from './engine.js';
+import { P, alive, owned, cities, hasProv, rent, rep, value, devCost, pactOf, mate, need, goalDone, candidates, ports, voteKind, winAt } from './engine.js';
 const rnd = Math.random, pick = a => a[Math.floor(rnd() * a.length)], best = (a, f) => a.map(x => [x, f(x) + rnd()]).sort((x, y) => y[1] - x[1])[0]?.[0];
 const same = (s, id, i) => T[i].g ? cities(s, id).filter(j => T[j].g === T[i].g && j !== i).length : ports(s, id).length;
 const foes = (s, p) => alive(s).filter(q => q !== p);
-const danger = (s, p) => best(foes(s, p), q => rep(s, q) * 3 + (q.cand ? 40 : rep(s, q) >= 11 ? 20 : 0) - (mate(s, p.id) === q.id ? 8 : 0));
+const danger = (s, p) => best(foes(s, p), q => rep(s, q) * 3 + (q.cand ? 40 : rep(s, q) >= winAt(s) - 3 ? 20 : 0) - (mate(s, p.id) === q.id ? 8 : 0));
 function spot(s, p, i) {
   const t = T[i]; if (!t.p) return { forum: 150, surgun: -40, tapinak: p.cash > 400 ? 140 : 10, arena: p.cash > 300 ? 60 : 5, E: p.cards.length < 4 ? 70 : 0, O: 15 }[t.k];
   const o = s.tiles[i].o; if (!o) return p.cash >= t.p ? 110 + same(s, p.id, i) * 60 + (T[i].g && Object.keys(PROV).length ? 0 : 10) : 0;
@@ -39,13 +39,13 @@ export function botMove(s, p) {
     return p.cash > 550 && p.inf < 8 ? { a: 'inf' } : { a: 'end' };
   }
   if (s.phase === 'elect') { const c = candidates(s), me = c.includes(p), M = P(s, mate(s, p.id)), V = p.vow && c.find(q => q.id === p.vow.x);
-    if (V && rnd() < 0.88) return { a: 'elect', to: V.id, x: 0 }; if (M && c.includes(M) && (!me || rep(s, M) < 10 && rnd() < 0.4)) return { a: 'elect', to: M.id, x: 0 };
+    if (V && rnd() < 0.88) return { a: 'elect', to: V.id, x: 0 }; if (M && c.includes(M) && (!me || rep(s, M) < winAt(s) - 3 && rnd() < 0.4)) return { a: 'elect', to: M.id, x: 0 };
     return { a: 'elect', to: me && rnd() < 0.8 ? p.id : best(c, q => -rep(s, q) + (mate(s, p.id) === q.id ? 8 : 0)).id, x: me && p.goal?.k !== 'nufuz' ? Math.floor(rnd() * Math.min(4, p.inf + 1)) : 0 }; }
   const score = l => lawScore(s, p, l);
   if (s.phase === 'present') {
     const L = s.prevLoot;
     if (L?.n && L.p !== p.id && !P(s, L.p).dead && !s.hush?.ok) { // Önce sus payı iste; olmazsa ifşa et.
-      if (!s.hush && L.n >= 60 && rep(s, P(s, L.p)) < 11 && rnd() < 0.65) return { a: 'offer', k: 'trade', to: L.p, get: { cash: Math.round(L.n / 20) * 10 }, note: 'sus' };
+      if (!s.hush && L.n >= 60 && rep(s, P(s, L.p)) < winAt(s) - 3 && rnd() < 0.65) return { a: 'offer', k: 'trade', to: L.p, get: { cash: Math.round(L.n / 20) * 10 }, note: 'sus' };
       if (s.hush && s.hush.n < 14 && s.offers.some(o => o.id === s.hush.id)) return { a: 'wait' };
       return { a: 'expose' };
     }
@@ -70,14 +70,14 @@ function shadeMove(s, p, F, D) {
 function vowPrice(s, p, q, x) {
   const M = mate(s, p.id) === q.id; if (x === p.id) return 0;
   if (['evet', 'hayir'].includes(x)) { const v = lawScore(s, p, s.law) * (x === 'evet' ? 1 : -1); return v > -10 ? 0 : v < -75 ? null : Math.ceil(-v * (M ? 0.8 : 1.8) / 50) * 50; }
-  const r = rep(s, P(s, x)); if (r >= 12) return null; return M && r < 10 ? 0 : r >= 9 ? 200 : r >= 5 ? 100 : 50;
+  const r = rep(s, P(s, x)); const W = winAt(s); if (r >= W - 1) return null; return M && r < W - 3 ? 0 : r >= W - 4 ? 200 : r >= W - 8 ? 100 : 50;
 }
 export function botDeal(s, p) {
   if (p.dead || ['lobby', 'goal', 'end'].includes(s.phase)) return null;
   const o = s.offers.find(x => x.to === p.id);
   if (o) {
     const q = P(s, o.from);
-    if (o.k === 'pact') return { a: !pactOf(s, p.id) && !pactOf(s, q.id) && p.traitor < s.round && q.traitor < s.round && rep(s, q) < 15 ? 'accept' : 'refuse', id: o.id };
+    if (o.k === 'pact') return { a: !pactOf(s, p.id) && !pactOf(s, q.id) && p.traitor < s.round && q.traitor < s.round && rep(s, q) < winAt(s) + 1 ? 'accept' : 'refuse', id: o.id };
     if (o.k === 'trade' && s.prevLoot?.p === p.id && s.consul === q.id && !o.get.tiles.length && !o.get.inf && o.get.cash <= Math.min(p.cash, s.prevLoot.n)) return { a: 'accept', id: o.id }; // sus payı
     if (o.k === 'plot') {
       const z = P(s, o.x), no = why => ({ a: 'refuse', id: o.id, why }); if (!z || z.dead || s.fx.barista === s.round) return no('Bu gece olmaz.');
@@ -96,7 +96,7 @@ export function botDeal(s, p) {
   }
   if (s.phase !== 'turn' || s.offers.some(x => x.from === p.id)) return null;
   if (voteKind(s) === 'elect' && rnd() < 0.12 && candidates(s).includes(p)) { const c = foes(s, p).filter(q => !q.vow); if (c.length) { const q = c.find(q => q.id === mate(s, p.id)) || pick(c); return { a: 'offer', k: 'oy', to: q.id, x: p.id, cash: mate(s, p.id) === q.id ? 0 : p.cash > 500 ? pick([50, 100]) : 0 }; } }
-  if (!p.plot && p.cards.includes('hancer') && p.asked !== s.round && s.fx.barista !== s.round && rnd() < (danger(s, p).cand || rep(s, danger(s, p)) > 9 ? 0.8 : 0.35)) { // Suikast için ortak arar
+  if (!p.plot && p.cards.includes('hancer') && p.asked !== s.round && s.fx.barista !== s.round && rnd() < (danger(s, p).cand || rep(s, danger(s, p)) > winAt(s) - 5 ? 0.8 : 0.35)) { // Suikast için ortak arar
     const D = danger(s, p), c = foes(s, p).filter(q => q !== D && !q.plot && mate(s, q.id) !== D.id); if (rep(s, D) >= 4 && c.length) return { a: 'offer', k: 'plot', to: pick(c).id, x: D.id };
   }
   if (!pactOf(s, p.id) && p.traitor < s.round && rnd() < 0.15) { const c = foes(s, p).filter(q => !pactOf(s, q.id) && q.traitor < s.round); if (c.length) return { a: 'offer', k: 'pact', to: best(c, q => -rep(s, q)).id }; }

@@ -56,7 +56,7 @@ export const GOALS = {
   dusman: { n: 'Kan Davası', d: 'Şu oyuncu başarılı bir suikasta uğrasın: ' },
 };
 export const COLORS = ['#f0604f', '#45bff0', '#cfe05a', '#f1ebe2', '#ff8fc7', '#b592ff', '#ffa53a'];
-export const R = { cash: 1000, inf: 3, win: 14, safe: 4, crisis: 7, trib: 60, rent: 0.4, hand: 4, goal: 3, max: 7, min: 3 };
+export const R = { cash: 1000, inf: 3, win: 12, winBig: 10, safe: 4, crisis: 7, trib: 60, rent: 0.4, hand: 4, goal: 3, max: 7, min: 3 };
 // Gece haberlerinin ağzı
 export const SAY = {
   calm: ['Roma bu gece sessizdi. Bu hiç iyiye işaret değil.', 'Bekçiler hiçbir şey görmedi. Bekçilere de kimse inanmadı.', 'Herkes evindeydi. Herkes bunu üst üste iki kez söyledi.', 'Bu gece yalnızca kediler kavga etti.'],

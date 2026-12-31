@@ -29,6 +29,8 @@ export const pactOf = (s, id) => s.pacts.find(x => x.m.includes(id));
 export const mate = (s, id) => { const x = pactOf(s, id); return x ? x.m.find(m => m !== id) : null; };
 export const level = c => c < 300 ? 'Fakir' : c < 800 ? 'Orta' : 'Zengin';
 export const tribute = r => Math.max(0, r - R.crisis) * R.trib;
+// Büyük masada mülk kişi başına az düşer, eşik de alçalır.
+export const winAt = s => s.players.length > 4 ? R.winBig : R.win;
 export const need = s => alive(s).length > 2 ? 2 : 1;
 export const freeVotes = (s, p) => 1 + (!p.dead && hasProv(s, p.id, 'Y') ? 1 : 0);
 export const candidates = s => { const a = alive(s); return a.length > 1 ? a.filter(p => p.id !== s.consul) : a; };
@@ -305,9 +307,9 @@ function doNight(s) {
     const v = P(s, id), h = hit[id]; h.forEach(p => secret(s, `${p.name}, ${v.name} oyuncusuna hançer attı.`));
     if (h.length < N) { h.forEach(p => { p.rep -= 2; news.push({ k: 'fail', t: `${p.name}, ${v.name} oyuncusuna tek başına saldırdı ve yakalandı: −2 itibar.` }); }); continue; }
     if (h.length - (v.cards.includes('kalkan') ? 1 : 0) < N) { spend(s, v, 'kalkan'); news.push({ k: 'shield', t: `${v.name} suikasttan kalkanıyla kurtuldu. Saldıranlar karanlıkta kaçtı.` }); continue; }
-    const again = v.wound && s.round > R.safe; v.rep -= 4; v.wound = true; if (!s.stabbed.includes(id)) s.stabbed.push(id); h.forEach(p => { p.rep += 2; p.st.stab++; });
-    if (again) { v.fell = true; news.push({ k: 'stab', to: id, t: `${v.name} ikinci kez hançerlendi ve öldü! Atanlar: ${h.map(p => p.name).join(' ve ')}, +2 itibar.` }); continue; }
-    news.push({ k: 'stab', to: id, t: `${v.name} hançerlendi: −4 itibar! Atanlar: ${h.map(p => p.name).join(' ve ')}, +2 itibar.` });
+    const again = v.wound && s.round > R.safe; v.rep -= 4; v.wound = true; if (!s.stabbed.includes(id)) s.stabbed.push(id); h.forEach(p => { p.inf += 2; p.st.stab++; tell(p, `${v.name} suikastı başarılı: +2 nüfuz. Kimse senden bilmiyor.`); });
+    if (again) { v.fell = true; news.push({ k: 'stab', to: id, t: `${v.name} ikinci kez hançerlendi ve öldü! ${h.length} hançer, fail meçhul.` }); continue; }
+    news.push({ k: 'stab', to: id, t: `${v.name} hançerlendi: −4 itibar! ${h.length} hançer, fail meçhul.` });
   }
   for (const x of [...s.pacts]) {
     const th = x.m.filter(id => s.sub[id]?.steal); if (!th.length) continue;
@@ -321,8 +323,8 @@ function doNight(s) {
   if (!news.length) news.push({ k: 'calm', t: pick(SAY.calm) });
   news.forEach(n => log(s, n.t));
   // Son Tur: 20 itibara ulaşan bir tur daha dayanmalı.
-  const A = alive(s), won = A.filter(p => p.cand && rep(s, p) >= R.win);
-  for (const p of A) { if (rep(s, p) < R.win) { if (p.cand) { p.cand = 0; news.push({ k: 'fall', t: `${p.name} ${R.win} itibarın altına düştü. Son Tur iptal.` }); } } else if (!p.cand) { p.cand = s.round; news.push({ k: 'cand', t: `Son Tur! ${p.name} ${rep(s, p)} itibara ulaştı. Gelecek turun sonunda hâlâ ${R.win} veya üstündeyse kazanır.` }); } }
+  const A = alive(s), won = A.filter(p => p.cand && rep(s, p) >= winAt(s));
+  for (const p of A) { if (rep(s, p) < winAt(s)) { if (p.cand) { p.cand = 0; news.push({ k: 'fall', t: `${p.name} ${winAt(s)} itibarın altına düştü. Son Tur iptal.` }); } } else if (!p.cand) { p.cand = s.round; news.push({ k: 'cand', t: `Son Tur! ${p.name} ${rep(s, p)} itibara ulaştı. Gelecek turun sonunda hâlâ ${winAt(s)} veya üstündeyse kazanır.` }); } }
   s.last = { id: uid(), round: s.round, news: news.map(n => ({ ...n, q: SAY[n.k] && n.k !== 'calm' ? pick(SAY[n.k]) : '' })) };
   if (alive(s).length < 2) return finish(s);
   if (won.some(p => !p.dead)) return finish(s, won.sort((a, b) => rep(s, b) - rep(s, a) || net(s, b) - net(s, a))[0]);
@@ -330,7 +332,7 @@ function doNight(s) {
 }
 function finish(s, w) {
   w ||= alive(s)[0] || [...s.players].sort((a, b) => b.dead - a.dead || rep(s, b) - rep(s, a))[0]; const rest = s.players.filter(p => p !== w).sort((a, b) => (a.dead || 99) === (b.dead || 99) ? rep(s, b) - rep(s, a) : (b.dead || 99) - (a.dead || 99));
-  s.result = { rows: [w, ...rest].map(p => ({ id: p.id, rep: rep(s, p), cash: p.cash, dead: p.dead, goal: p.goal, claimed: p.claimed })), how: w.cand && rep(s, w) >= R.win ? 'itibar' : 'son', hist: s.hist };
+  s.result = { rows: [w, ...rest].map(p => ({ id: p.id, rep: rep(s, p), cash: p.cash, dead: p.dead, goal: p.goal, claimed: p.claimed })), how: w.cand && rep(s, w) >= winAt(s) ? 'itibar' : 'son', hist: s.hist };
   s.offers = []; s.cur = null; phase(s, 'end');
 }
 /* ---------- pazarlık ---------- */

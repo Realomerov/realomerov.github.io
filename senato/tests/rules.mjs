@@ -51,8 +51,8 @@ console.log('eşitlik tamam');
   const s = mk(); const [a, b, z, w] = s.players; a.cards = ['hancer']; b.cards = ['hancer']; no(s, a.id, { a: 'offer', k: 'plot', to: b.id, x: a.id });
   ok(s, a.id, { a: 'offer', k: 'plot', to: b.id, x: z.id }); assert.equal(E.view(s, z.id).offers.length, 0); ok(s, b.id, { a: 'accept', id: s.offers[0].id });
   for (const q of [z, w]) assert.ok(!E.view(s, q.id).players.some(p => p.plot)); assert.equal(E.view(s, a.id).players[0].plot.x, z.id);
-  elect(s, w.id); s.lawOpts = ['af', 'acikoy']; law(s, 'keep'); s.players.forEach(p => ok(s, p.id, { a: 'vote', v: false })); s.players.forEach(p => ok(s, p.id, { a: 'ok' })); a.cards = ['hancer']; b.cards = ['hancer']; z.cards = []; const r = z.rep, ra = a.rep;
-  s.players.forEach(p => ok(s, p.id, { a: 'night', dagger: p === a || p === b ? z.id : null })); assert.equal(z.rep, r - 4); assert.equal(a.rep, ra + 2); assert.ok(!a.plot);
+  elect(s, w.id); s.lawOpts = ['af', 'acikoy']; law(s, 'keep'); s.players.forEach(p => ok(s, p.id, { a: 'vote', v: false })); s.players.forEach(p => ok(s, p.id, { a: 'ok' })); a.cards = ['hancer']; b.cards = ['hancer']; z.cards = []; const r = z.rep, ra = a.rep, ia = a.inf;
+  s.players.forEach(p => ok(s, p.id, { a: 'night', dagger: p === a || p === b ? z.id : null })); assert.equal(z.rep, r - 4); assert.equal(a.rep, ra); assert.equal(a.inf, ia + 2); assert.ok(!a.plot);
 }
 console.log('suikast planı tamam');
 { // sus payı defteri kapatır: para alındıktan sonra ifşa edilemez, bir daha istenemez
@@ -75,4 +75,11 @@ console.log('suikast planı tamam');
   ok(s, 'p0', { a: 'night', card: { k: 'iftira', to: 'p3' } }); s.players.forEach(q => q.id !== 'p0' && ok(s, q.id, E.plain(s, q))); assert.equal(p('p3').inf, 1); assert.ok(!s.log.some(l => /O0.*iftira/.test(l.t)));
   const t = E.newGame('a'); E.addPlayer(t, { id: 'a', name: 'A' }); ok(t, 'a', { a: 'bots', n: 6 }); assert.equal(t.players.length, 7); assert.equal(E.addPlayer(t, { id: 'b', name: 'B' }), null); assert.equal(t.players.length, 7); assert.equal(t.players.filter(q => q.ai).length, 5); ok(t, 'a', { a: 'bots', n: 2 }); assert.equal(t.players.length, 4); assert.equal(new Set(t.players.map(q => q.color)).size, 4);
   console.log('oy sözü, gece kartı, masa tamam');
+}
+{ // başarılı suikastçılar kimseye görünmez: ne haberde, ne kayıtta, ne puanda
+  const s = mk(); elect(s, 'p0'); law(s, 'keep'); for (const ph of ['vote', 'result']) s.players.forEach(q => s.phase === ph && ok(s, q.id, E.plain(s, q)));
+  const p = id => E.P(s, id); s.players.forEach(q => q.cards = []); p('p0').cards = ['hancer']; p('p1').cards = ['hancer']; const r = [E.rep(s, p('p0')), E.rep(s, p('p1')), E.rep(s, p('p2'))], n = p('p0').inf;
+  ok(s, 'p0', { a: 'night', dagger: 'p2' }); ok(s, 'p1', { a: 'night', dagger: 'p2' }); ok(s, 'p2', { a: 'night' }); ok(s, 'p3', { a: 'night' });
+  assert.equal(E.rep(s, p('p2')), r[2] - 4); assert.equal(E.rep(s, p('p0')), r[0]); assert.equal(E.rep(s, p('p1')), r[1]); assert.equal(p('p0').inf, n + 2);
+  const x = s.last.news.find(q => q.k === 'stab'); assert.ok(!/O0|O1/.test(x.t)); const v = E.view(s, 'p2'); assert.ok(!v.log.some(l => /hançer/.test(l.t) && /O0|O1/.test(l.t))); assert.ok(!v.players.find(q => q.id === 'p2').priv.some(q => /O0|O1/.test(q.t) && /hançer|suikast/.test(q.t))); console.log('gizli suikast tamam');
 }
