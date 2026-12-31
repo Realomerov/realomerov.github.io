@@ -24,7 +24,6 @@ export const T = [
 export const CARDS = {
   hancer: { n: 'Hançer', q: 8, d: 'Gece birine at. Aynı kişiye 2 hançer gelirse 1 kalbi ve 4 itibarı gider. 3 hançer 2 kalp götürür.', s: 'Küçük, sessiz ve çok ikna edici.' },
   casus: { n: 'Casus', q: 4, d: 'Sıranda birinin parasını ve kartlarını, oylamada birinin oyunu gör.', s: 'Duvarların kulağı var, maaşını sen ödüyorsun.' },
-  iftira: { n: 'İftira', q: 3, d: 'Gece bir rakip 2 nüfuz kaybeder. Kimin yaptığı bilinmez.', s: 'Doğru olması gerekmez, hızlı olması yeter.' },
   sabotaj: { n: 'Sabotaj', q: 3, d: 'Gece bir şehri vur: gelecek tur gelir ve vergi getirmez. Kimin yaptığı bilinmez.', s: 'Lamba devrilmiş. Yine.' },
   veto: { n: 'Veto', q: 2, d: 'Geçen yasayı iptal et.', s: 'Latincesi kısa: istemiyorum.' },
   kalkan: { n: 'Kalkan', q: 1, d: 'Sana gelen hançerlerden birini kendiliğinden durdurur. İki hançerlik suikast boşa çıkar.', s: 'Dostluk güzel, bronz daha güzel.' },
@@ -45,9 +44,6 @@ export const LAWS = {
   barista: { n: 'Hançer Yasağı', q: 'Bu gece hançer yasaklansın mı?', d: 'Bu gece suikast yapılamaz.', s: 'Togaların altı aranacak.' },
   denetim: { n: 'Kasa Denetimi', q: 'Ortak kasaların yarısı hazineye gitsin mi?', d: 'Bütün ortak kasaların yarısı hazineye gider.', s: 'Dostların hesabı olmaz, demişlerdi.' },
   af: { n: 'Vergi Affı', q: 'Gelecek tur vergiler kalksın mı?', d: 'Gelecek tur kimse şehir ya da liman vergisi ödemez.', s: 'Halk sever. Hazine ağlar.' },
-  seffaf: { n: 'Şeffaflık', q: 'Herkesin parası gelecek turun sonuna kadar görünsün mü?', d: 'Gelecek turun sonuna kadar herkesin parası açık.', s: 'Herkes keseleri masaya koysun.' },
-  acikoy: { n: 'Açık Oylama', q: 'Gelecek oylamada kimin ne dediği açıklansın mı?', d: 'Gelecek turun oylamasında kimin ne dediği açıklanır.', s: 'Dostunu bu gece tanırsın.' },
-  senlik: { n: 'Halk Şenliği', q: 'Herkes şenlik için hazineye 50 altın ödesin mi?', d: 'Herkes hazineye 50 altın öder. Konsül 1 ek itibar kazanır.', s: 'Ekmek, sirk ve faturası.' },
 };
 export const GOALS = {
   dort: { n: 'Gezgin Tüccar', d: '4 farklı eyalette şehrin olsun.' },
@@ -64,7 +60,7 @@ export const GOALS = {
 export const MINDS = {
   sadik: { n: 'Sadık', d: 'Sözünü tutar, ortağını satmaz.', soz: 1, kasa: 0, cal: 0.1, ihbar: 0, plan: 0.7, oy: 1, kin: 10, hirs: 0.8, ret: 'Söz verirsem tutarım. O yüzden vermiyorum.' },
   yilan: { n: 'Yılan', d: 'Her teklife gülümser, sonra satar.', soz: 0.45, kasa: 3, cal: 0.6, ihbar: 1.8, plan: 1.2, oy: 0.5, kin: 0, hirs: 1, ret: 'Dostum, inan ki çok isterdim.' },
-  kindar: { n: 'Kindar', d: 'Kendisine kötülük edeni unutmaz.', soz: 0.9, kasa: 0.7, cal: 0.35, ihbar: 0.6, plan: 1.3, oy: 1.2, kin: 60, hirs: 0.8, ret: 'Ben unutmam.' },
+  kindar: { n: 'Kindar', d: 'Kendisine kötülük edeni unutmaz.', soz: 0.9, kasa: 0.7, cal: 0.35, ihbar: 0.6, plan: 1.3, oy: 1.2, kin: 60, hirs: 0.8, ret: 'Kendi hesabımı kendim görürüm.' },
   tuccar: { n: 'Tüccar', d: 'Her şeyin bir fiyatı var.', soz: 0.9, kasa: 1.5, cal: 0.75, ihbar: 1.4, plan: 0.5, oy: 0.6, kin: 0, hirs: 0.8, ret: 'Bu fiyata olmaz.' },
   hirsli: { n: 'Hırslı', d: 'Kürsüyü ister, öndekini indirir.', soz: 0.85, kasa: 1, cal: 0.45, ihbar: 1, plan: 1.5, oy: 1.6, kin: 10, hirs: 1.25, ret: 'Bana ne faydası var?' },
   temkinli: { n: 'Temkinli', d: 'Kavgadan uzak durur, geç ortaya çıkar.', soz: 0.95, kasa: 0.4, cal: 0.2, ihbar: 0.4, plan: 0.3, oy: 1, kin: 15, hirs: 0.5, ret: 'Adımı bu işe karıştırma.' },

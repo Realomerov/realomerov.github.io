@@ -17,7 +17,7 @@ function lawScore(s, p, l) {
   let v = con ? 60 : D.id === s.consul ? -45 : -12;
   if (l.k === 'zengin') v += cash[0] === p ? -80 : cash.at(-1) === p ? 80 : 0; if (l.k === 'evergi') v += c(p) * -50 + c(D) * 25; if (l.k === 'tesvik') v += c(p) * 45 - c(D) * 20;
   if (l.k === 'kamu') { const m = best(alive(s), q => cities(s, q.id).length); v += m === p ? -40 : 25; } if (['surgun', 'sorgu'].includes(l.k)) v += l.x === p.id ? -90 : l.x === mate(s, p.id) ? -20 : 25;
-  if (l.k === 'barista') v += p.cand || D === p ? 60 : D.cand ? -60 : 0; if (l.k === 'denetim') v += pactOf(s, p.id) ? -40 : 25; if (l.k === 'af') v += cities(s, p.id).length > 4 ? -25 : 25; if (l.k === 'senlik') v += con ? 25 : -25; return v;
+  if (l.k === 'barista') v += p.cand || D === p ? 60 : D.cand ? -60 : 0; if (l.k === 'denetim') v += pactOf(s, p.id) ? -40 : 25; if (l.k === 'af') v += cities(s, p.id).length > 4 ? -25 : 25; return v;
 }
 export function botMove(s, p) {
   if (goalDone(s, p) && (s.phase !== 'goal')) return { a: 'claim' };
@@ -38,8 +38,9 @@ export function botMove(s, p) {
     if (p.cards.includes('santaj') && D.cash >= 80 && rnd() < 0.5) return { a: 'card', k: 'santaj', to: D.id };
     if (p.cards.includes('hatip') && p.inf < 8 && rnd() < 0.6) return { a: 'card', k: 'hatip' };
     if (p.cards.includes('casus') && rnd() < 0.3) return { a: 'card', k: 'casus', to: D.id };
-    return p.cash > 550 && p.inf < 8 ? { a: 'inf' } : { a: 'end' };
+    return { a: 'end' };
   }
+  if (['elect', 'vote'].includes(s.phase) && p.infAt !== s.round && p.cash > 600 && p.inf < 6) return { a: 'inf' };
   if (s.phase === 'elect') { const c = candidates(s), me = c.includes(p), M = P(s, mate(s, p.id)), V = p.vow && c.find(q => q.id === p.vow.x);
     if (V && rnd() < mind(p).soz) return { a: 'elect', to: V.id, x: 0 }; if (M && c.includes(M) && (!me || rep(s, M) < winAt(s) - 3 && rnd() < 0.4)) return { a: 'elect', to: M.id, x: 0 };
     return { a: 'elect', to: me && rnd() < 0.8 * mind(p).hirs ? p.id : best(c, q => -rep(s, q) + (mate(s, p.id) === q.id ? 8 : 0)).id, x: me && p.goal?.k !== 'nufuz' ? Math.floor(rnd() * Math.min(4, p.inf + 1)) : 0 }; }
@@ -61,13 +62,12 @@ export function botMove(s, p) {
   const plan = p.plot && !P(s, p.plot.x).dead && p.cards.includes('hancer') && !barred(s) && rnd() < mind(p).soz; // arada sözünü tutmaz
   const dagger = plan ? p.plot.x : go && !p.plot ? D.id : null, card = dagger || rnd() < 0.3 ? null : shadeMove(s, p, F, D);
   const W = p.plot && P(s, p.plot.w), snitch = !!W && !W.dead && !dagger && !plan && rnd() < (rep(s, W) >= rep(s, p) ? 0.6 : 0.3) * mind(p).ihbar; if (snitch) return { a: 'night', snitch: true, steal: false };
-  const junk = !dagger && !card && p.cards.length > 2 && !p.cards.includes('hancer') && rnd() < 0.6 ? ['casus', 'veto', 'fitne', 'iftira', 'hirsiz', 'sabotaj'].find(k => p.cards.includes(k)) : null;
+  const junk = !dagger && !card && p.cards.length > 2 && !p.cards.includes('hancer') && rnd() < 0.6 ? ['casus', 'veto', 'fitne', 'hirsiz', 'sabotaj'].find(k => p.cards.includes(k)) : null;
   return { a: 'night', dagger, card, swap: junk, steal: pot >= 125 && rnd() < (p.goal?.k === 'kasa' && !p.claimed ? 0.6 : pot / 2200 * mind(p).kasa) };
 }
 function shadeMove(s, p, F, D) {
   if (p.cards.includes('hekim') && p.hp < R.hp) return { k: 'hekim' };
   if (p.cards.includes('fitne')) { const c = strife(s, p); if (c.length && (c.includes(D) || rnd() < 0.3)) return { k: 'fitne', to: (c.includes(D) ? D : pick(c)).id }; }
-  if (p.cards.includes('iftira') && D.inf) return { k: 'iftira', to: D.id };
   if (p.cards.includes('sabotaj')) { const c = F.filter(q => q.id !== mate(s, p.id) && !hasProv(s, q.id, 'G')).flatMap(q => cities(s, q.id)); if (c.length) return { k: 'sabotaj', i: best(c, i => rent(s, i)) }; }
   if (p.cards.includes('hirsiz')) { const q = F.filter(q => q.cards.length); if (q.length) return { k: 'hirsiz', to: pick(q).id }; }
   return null;
@@ -89,7 +89,7 @@ export function botDeal(s, p) {
       const z = P(s, o.x), no = why => ({ a: 'refuse', id: o.id, why }); if (!z || z.dead || barred(s)) return no('Bu gece olmaz.');
       if (p.plot) return no('Bu gece için sözüm var.'); if (mate(s, p.id) === z.id && rnd() < 0.7) return no('O benim ortağım.');
       if (!p.cards.includes('hancer')) return rnd() < 0.12 ? { a: 'accept', id: o.id } : no(mind(p).ret || 'Bende o iş için gereken yok.');
-      return z === danger(s, p) || rep(s, z) >= rep(s, p) || rnd() < 0.4 ? { a: 'accept', id: o.id } : no('Onunla derdim yok. Önde olanı konuşalım.');
+      return p.grudge === z.id || z === danger(s, p) || rep(s, z) >= rep(s, p) || rnd() < 0.4 ? { a: 'accept', id: o.id } : no(danger(s, p) !== q && rep(s, danger(s, p)) >= rep(s, p) ? `Onunla derdim yok. ${danger(s, p).name} daha tehlikeli.` : 'Onunla derdim yok.');
     }
     if (o.k === 'oy') { const w = vowPrice(s, p, q, o.x); return w != null && o.cash >= w ? { a: 'accept', id: o.id } : { a: 'refuse', id: o.id, why: w == null ? 'Bunu hiçbir fiyata yapmam.' : `En az ${w} altın isterim.` }; }
     if (o.k === 'split') return { a: rnd() < 0.6 ? 'accept' : 'refuse', id: o.id };
