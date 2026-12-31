@@ -91,3 +91,12 @@ console.log('suikast planı tamam');
   no(s, 'p2', { a: 'night', snitch: true }); ok(s, 'p0', { a: 'night', dagger: 'p2' }); ok(s, 'p1', { a: 'night', snitch: true }); ok(s, 'p2', { a: 'night' }); ok(s, 'p3', { a: 'night' });
   assert.equal(p('p0').rep, r - 2); assert.equal(p('p2').rep, r2); assert.ok(p('p1').cash >= c + 150); const n = s.last.news.find(q => q.k === 'snitch'); assert.ok(n && !/O1/.test(n.t)); assert.ok(!s.last.news.some(q => q.k === 'fail')); console.log('ihbar tamam');
 }
+{ // denetim: ajanda adı ve el sayısı suikastçıyı ele vermez; kasayla kaçarken ölen parayı götüremez; atlama botları susturmaz
+  const s = mk(), p = id => E.P(s, id); s.players.forEach(q => q.cards = []); p('p0').goal = { k: 'hancer' }; p('p0').st.stab = 1; ok(s, 'p0', { a: 'claim' }); assert.ok(!/Brutus/.test(JSON.stringify(E.view(s, 'p1')))); assert.equal(E.view(s, 'p1').players.find(q => q.id === 'p0').hand, undefined);
+  s.pacts = [{ id: 'x', m: ['p2', 'p3'], pot: 180, age: 2 }]; elect(s, 'p1'); s.lawOpts = ['af', 'acikoy']; law(s, 'keep'); p('p2').bot = p('p2').ai = true;
+  no(s, 'p0', { a: 'force' }); s.since = 0; ok(s, 'p0', { a: 'force' }); assert.ok(E.needs(s, 'p2')); ok(s, 'p2', { a: 'vote', v: false }); s.players.forEach(q => ok(s, q.id, { a: 'ok' }));
+  s.round = 6; p('p2').wound = true; p('p0').cards = ['hancer']; p('p1').cards = ['hancer']; const c = p('p3').cash;
+  ok(s, 'p0', { a: 'night', dagger: 'p2' }); ok(s, 'p1', { a: 'night', dagger: 'p2' }); ok(s, 'p2', { a: 'night', steal: true }); ok(s, 'p3', { a: 'night' });
+  assert.ok(p('p2').dead); assert.ok(p('p3').cash >= c + 180); const K = s.last.news.map(n => n.k); assert.ok(K.indexOf('snake') < K.indexOf('stab')); console.log('denetim tamam');
+  const t = E.newGame('a'); E.addPlayer(t, { id: 'a', name: 'cicero' }); ok(t, 'a', { a: 'bots', n: 6 }); assert.ok(E.addPlayer(t, { id: 'b', name: 'CİCERO' })); assert.equal(t.players.length, 7);
+}

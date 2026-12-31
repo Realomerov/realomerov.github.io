@@ -28,7 +28,7 @@ export const CARDS = {
   sabotaj: { n: 'Sabotaj', q: 3, d: 'Gece bir şehri vur: gelecek tur gelir ve vergi getirmez. Kimin yaptığı bilinmez.', s: 'Lamba devrilmiş. Yine.' },
   veto: { n: 'Veto', q: 2, d: 'Geçen yasayı iptal et.', s: 'Latincesi kısa: istemiyorum.' },
   cifte: { n: 'Çifte Oy', q: 2, d: 'Bu oylamada harcadığın nüfuz iki kat sayılır.', s: 'Bir senatör, iki vicdan.' },
-  kalkan: { n: 'Kalkan', q: 1, d: 'Suikasta uğrarsan bir hançeri kendiliğinden durdurur.', s: 'Dostluk güzel, bronz daha güzel.' },
+  kalkan: { n: 'Kalkan', q: 1, d: 'İki hançerlik bir suikastı kendiliğinden durdurur. Üçüncü hançere yetmez.', s: 'Dostluk güzel, bronz daha güzel.' },
   hirsiz: { n: 'Hırsız', q: 2, d: 'Gece bir rakipten rastgele bir kart çal. Kimin yaptığı bilinmez.', s: 'Kalabalıkta çarpışan o kibar adam.' },
 };
 export const LAWS = {

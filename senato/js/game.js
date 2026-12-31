@@ -42,16 +42,16 @@ function hostRecv(t, m) {
   seenAt[p.id] = Date.now(); let ch = false; if (m.t === 'hello' && p.bot && !p.ai) { p.bot = false; ch = true; } if (!p.online) { p.online = true; ch = true; }
   if (m.t === 'act' && typeof m.i === 'string' && m.a && typeof m.a === 'object') {
     const seen = ((S.seen ||= {})[p.id] ||= []);
-    if (!seen.includes(m.i)) { let e; try { spyBot(S, m.a); e = E.act(S, p.id, m.a); } catch (x) { console.error(x); e = 'Geçersiz hamle.'; } if (e) net.pub('m/' + p.id, { i: m.i, err: e }); else { if (p.bot && m.a.a !== 'leave') p.bot = false; seen.push(m.i); if (seen.length > 15) seen.shift(); ch = true; } } else ch = true;
+    if (!seen.includes(m.i)) { let e; try { spyBot(S, p.id, m.a); e = E.act(S, p.id, m.a); } catch (x) { console.error(x); e = 'Geçersiz hamle.'; } if (e) net.pub('m/' + p.id, { i: m.i, err: e }); else { if (p.bot && m.a.a !== 'leave') p.bot = false; seen.push(m.i); if (seen.length > 15) seen.shift(); ch = true; } } else ch = true;
   }
   if (ch) commit(); else if (m.t === 'hello' || (m.n !== undefined && m.n !== S.ver)) net.pub('v/' + p.id, { e: S.epoch, n: S.ver, v: E.view(S, p.id) }, true);
 }
 // Casus kararını vermemiş bir bota yollanırsa bot o an karar verir.
-function spyBot(S, a) { const q = a.a === 'spy' && E.P(S, a.to); if (q?.bot && S.phase === 'vote' && !S.sub[q.id]) E.act(S, q.id, botMove(S, q)); }
+function spyBot(S, id, a) { const q = a.a === 'spy' && E.P(S, id)?.cards.includes('casus') && E.P(S, a.to); if (q?.bot && S.phase === 'vote' && !S.sub[q.id]) E.act(S, q.id, botMove(S, q)); }
 function hostBeat(now) {
   let ch = false;
   for (const p of S.players) if (!p.bot && p.id !== G.ses.id) { const on = now - (seenAt[p.id] || startAt) < 17000; if (p.online !== on) { p.online = on; ch = true; } }
-  if (S.deadline && now > S.deadline) { E.force(S); if (S.deadline && now > S.deadline) S.deadline = now + S.cfg.timer * 1000; ch = true; }
+  if (S.deadline && now > S.deadline && S.players.some(p => !p.bot && E.needs(S, p.id))) { E.force(S); if (S.deadline && now > S.deadline) S.deadline = now + S.cfg.timer * 1000; ch = true; }
   else if (now > botAt && !['lobby', 'end'].includes(S.phase)) {
     const bots = S.players.filter(p => p.bot);
     // Seçimde, oylamada ve gece botlar en son karar verir: insanlar önce rahatça pazarlık eder.
@@ -90,7 +90,7 @@ function beat() {
 export const busy = () => queue.length > 0;
 export function send(a) {
   if (!G.ses) return; a.ph ??= G.view?.phase;
-  if (G.ses.host) { spyBot(S, a); const e = E.act(S, G.ses.id, a); if (e) G.on.err(e); else commit(); return; }
+  if (G.ses.host) { spyBot(S, G.ses.id, a); const e = E.act(S, G.ses.id, a); if (e) G.on.err(e); else commit(); return; }
   const i = rid(8), m = { t: 'act', id: G.ses.id, secret: G.ses.secret, i, a }; queue.push({ i, m, at: Date.now() }); net?.pub('up', m);
 }
 // Masa sahibi kopar ve dönmezse, herhangi bir oyuncu oyunu kendi telefonuna alır.
