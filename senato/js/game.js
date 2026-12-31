@@ -48,6 +48,10 @@ function hostRecv(t, m) {
 }
 // Casus kararını vermemiş bir bota yollanırsa bot o an karar verir.
 function spyBot(S, id, a) { const q = a.a === 'spy' && E.P(S, id)?.cards.includes('casus') && E.P(S, a.to); if (q?.bot && S.phase === 'vote' && !S.sub[q.id]) E.act(S, q.id, botMove(S, q)); }
+// Olay, Entrika, vergi ve satın alma görülsün diye botlar biraz bekler.
+let held = '';
+function hold(now) { const f = S.flash; if (!f || f.id === held) return; held = f.id; botAt = Math.max(botAt, now + ({ event: 6200, E: 4000, rent: 2300, buy: 2000, dead: 2500 }[f.k] || 0)); }
+export const skip = () => { if (G.ses?.host && S && S.players.filter(p => !p.bot).length < 2) botAt = 0; };
 function hostBeat(now) {
   let ch = false;
   for (const p of S.players) if (!p.bot && p.id !== G.ses.id) { const on = now - (seenAt[p.id] || startAt) < 17000; if (p.online !== on) { p.online = on; ch = true; } }
@@ -59,7 +63,8 @@ function hostBeat(now) {
     const b = talk ? null : bots.find(p => E.needs(S, p.id)), k = S.round + S.phase + S.cur;
     const d = bots.find(p => S.offers.some(o => o.to === p.id)) || (dealRound !== k && bots.length ? bots[Math.floor(Math.random() * bots.length)] : null); dealRound = k;
     const m = d && botDeal(S, d); if (m && !E.act(S, d.id, m)) ch = true;
-    else if (b) { const e = E.act(S, b.id, botMove(S, b)); if (e) E.act(S, b.id, E.plain(S, b)); ch = true; botAt = now + (S.phase === 'turn' || S.hush ? (bots.length > 3 ? 600 : 900) : 350); }
+    else if (b) { const e = E.act(S, b.id, botMove(S, b)); if (e) E.act(S, b.id, E.plain(S, b)); ch = true; botAt = now + (S.phase === 'turn' || S.hush ? (bots.length > 3 ? 750 : 1050) : 350); }
+    hold(now);
   }
   if (ch) commit(); else if (now - lastHb > 5000) { lastHb = now; hb(); }
 }

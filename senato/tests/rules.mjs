@@ -14,8 +14,8 @@ const rest = s => { for (const ph of ['vote', 'result', 'night']) { const r = s.
   law(s, 'keep'); rest(s); turns(s); law(s, 'keep'); rest(s); elect(s, 'p2');
   assert.equal(E.view(s, 'p2').prevLoot, null, '3. konsül görmemeli'); no(s, 'p2', { a: 'expose' }); assert.ok(!s.log.some(l => /çal/.test(l.t))); assert.ok(s.hist.some(h => /sustu/.test(h.t)));
 }
-{ // ifşa: hırsız −3, ifşa eden +1; ikinci kez ifşa edilemez
-  const s = mk(); elect(s, 'p0'); s.treasury = 400; law(s, 'steal'); rest(s); turns(s); law(s, 'keep'); rest(s); elect(s, 'p1'); const a = E.P(s, 'p0').rep, b = E.P(s, 'p1').rep; ok(s, 'p1', { a: 'expose' }); assert.equal(E.P(s, 'p0').rep, a - 3); assert.equal(E.P(s, 'p1').rep, b + 1); no(s, 'p1', { a: 'expose' });
+{ // ifşa: hırsız −2, ifşa eden +1; ikinci kez ifşa edilemez
+  const s = mk(); elect(s, 'p0'); s.treasury = 400; law(s, 'steal'); rest(s); turns(s); law(s, 'keep'); rest(s); elect(s, 'p1'); const a = E.P(s, 'p0').rep, b = E.P(s, 'p1').rep; ok(s, 'p1', { a: 'expose' }); assert.equal(E.P(s, 'p0').rep, a - 2); assert.equal(E.P(s, 'p1').rep, b + 1); no(s, 'p1', { a: 'expose' });
 }
 { // ödünç limanla ajanda açılamaz; tur başında da elindeyse açılır
   const s = mk(), p = E.P(s, 'p0'); p.goal = { k: 'liman' }; s.tiles[5].o = 'p0'; s.tiles[15].o = 'p1'; ok(s, 'p1', { a: 'offer', k: 'trade', to: 'p0', give: { tiles: [15] }, get: {} }); ok(s, 'p0', { a: 'accept', id: s.offers[0].id }); no(s, 'p0', { a: 'claim' });
@@ -48,7 +48,7 @@ console.log('konsülün ortağı tamam');
 }
 console.log('eşitlik tamam');
 { // suikast planı: hedef görmez, iki hançer tutar; sözünü tutmayan belli olur
-  const s = mk(); const [a, b, z, w] = s.players; a.cards = ['hancer']; b.cards = ['hancer']; no(s, a.id, { a: 'offer', k: 'plot', to: b.id, x: a.id });
+  const s = mk(); s.round = 3; const [a, b, z, w] = s.players; a.cards = ['hancer']; b.cards = ['hancer']; no(s, a.id, { a: 'offer', k: 'plot', to: b.id, x: a.id });
   ok(s, a.id, { a: 'offer', k: 'plot', to: b.id, x: z.id }); assert.equal(E.view(s, z.id).offers.length, 0); ok(s, b.id, { a: 'accept', id: s.offers[0].id });
   for (const q of [z, w]) assert.ok(!E.view(s, q.id).players.some(p => p.plot)); assert.equal(E.view(s, a.id).players[0].plot.x, z.id);
   elect(s, w.id); s.lawOpts = ['af', 'acikoy']; law(s, 'keep'); s.players.forEach(p => ok(s, p.id, { a: 'vote', v: false })); s.players.forEach(p => ok(s, p.id, { a: 'ok' })); a.cards = ['hancer']; b.cards = ['hancer']; z.cards = []; const r = z.rep, ra = a.rep, ia = a.inf;
@@ -68,7 +68,7 @@ console.log('suikast planı tamam');
   const s = mk(5), p = id => E.P(s, id); assert.equal(E.voteKind(s), 'elect');
   ok(s, 'p0', { a: 'offer', k: 'oy', to: 'p1', x: 'p0', cash: 100 }); no(s, 'p0', { a: 'offer', k: 'oy', to: 'p2', x: 'yok', cash: 0 }); no(s, 'p0', { a: 'offer', k: 'oy', to: 'p2', x: 'p0', cash: 500 });
   const c = p('p1').cash; ok(s, 'p1', { a: 'accept', id: s.offers[0].id }); assert.equal(p('p1').cash, c + 100); assert.equal(E.view(s, 'p2').players.find(q => q.id === 'p1').vow, undefined); no(s, 'p2', { a: 'offer', k: 'oy', to: 'p1', x: 'p2', cash: 0 });
-  ok(s, 'p0', { a: 'offer', k: 'plot', to: 'p1', x: 'p2' }); no(s, 'p0', { a: 'offer', k: 'plot', to: 'p3', x: 'p2' });
+  s.round = 3; ok(s, 'p0', { a: 'offer', k: 'plot', to: 'p1', x: 'p2' }); no(s, 'p0', { a: 'offer', k: 'plot', to: 'p3', x: 'p2' });
   turns(s); s.players.forEach(q => ok(s, q.id, { a: 'elect', to: q.id === 'p1' ? 'p4' : 'p0' })); assert.ok(p('p0').priv.some(x => /O1 sözünü tutmadı/.test(x.t))); assert.equal(p('p1').vow, null);
   law(s, 'keep'); for (const ph of ['vote', 'result']) s.players.forEach(q => s.phase === ph && ok(s, q.id, E.plain(s, q)));
   p('p0').cards = ['iftira', 'hancer']; p('p3').inf = 3; no(s, 'p0', { a: 'night', dagger: 'p3', card: { k: 'iftira', to: 'p3' } }); no(s, 'p0', { a: 'night', card: { k: 'sabotaj', i: 1 } });
@@ -77,27 +77,37 @@ console.log('suikast planı tamam');
   console.log('oy sözü, gece kartı, masa tamam');
 }
 { // başarılı suikastçılar kimseye görünmez: ne haberde, ne kayıtta, ne puanda
-  const s = mk(); elect(s, 'p0'); law(s, 'keep'); for (const ph of ['vote', 'result']) s.players.forEach(q => s.phase === ph && ok(s, q.id, E.plain(s, q)));
+  const s = mk(); s.round = 3; elect(s, 'p0'); law(s, 'keep'); for (const ph of ['vote', 'result']) s.players.forEach(q => s.phase === ph && ok(s, q.id, E.plain(s, q)));
   const p = id => E.P(s, id); s.players.forEach(q => q.cards = []); p('p0').cards = ['hancer']; p('p1').cards = ['hancer']; const r = [E.rep(s, p('p0')), E.rep(s, p('p1')), E.rep(s, p('p2'))], n = p('p0').inf;
   ok(s, 'p0', { a: 'night', dagger: 'p2' }); ok(s, 'p1', { a: 'night', dagger: 'p2' }); ok(s, 'p2', { a: 'night' }); ok(s, 'p3', { a: 'night' });
   assert.equal(E.rep(s, p('p2')), r[2] - 4); assert.equal(E.rep(s, p('p0')), r[0]); assert.equal(E.rep(s, p('p1')), r[1]); assert.equal(p('p0').inf, n + 2);
   const x = s.last.news.find(q => q.k === 'stab'); assert.ok(!/O0|O1/.test(x.t)); const v = E.view(s, 'p2'); assert.ok(!v.log.some(l => /hançer/.test(l.t) && /O0|O1/.test(l.t))); assert.ok(!v.players.find(q => q.id === 'p2').priv.some(q => /O0|O1/.test(q.t) && /hançer|suikast/.test(q.t))); console.log('gizli suikast tamam');
 }
 { // ihbar, konsülün iki oyu, oyunu vermiş kişiden söz alma, seçimi geri alma
-  const s = mk(), p = id => E.P(s, id); p('p0').cards = ['hancer']; ok(s, 'p0', { a: 'offer', k: 'plot', to: 'p1', x: 'p2' }); ok(s, 'p1', { a: 'accept', id: s.offers[0].id });
+  const s = mk(), p = id => E.P(s, id); s.round = 3; p('p0').cards = ['hancer']; ok(s, 'p0', { a: 'offer', k: 'plot', to: 'p1', x: 'p2' }); ok(s, 'p1', { a: 'accept', id: s.offers[0].id });
   elect(s, 'p3'); s.lawOpts = ['af', 'acikoy']; law(s, 'keep'); ok(s, 'p0', { a: 'vote', v: false }); ok(s, 'p0', { a: 'undo' }); ok(s, 'p0', { a: 'vote', v: false }); ok(s, 'p1', { a: 'vote', v: null });
   ok(s, 'p3', { a: 'offer', k: 'oy', to: 'p0', x: 'evet', cash: 50 }); ok(s, 'p0', { a: 'accept', id: s.offers.find(o => o.k === 'oy').id }); assert.ok(E.needs(s, 'p0')); ok(s, 'p0', { a: 'vote', v: true }); ok(s, 'p2', { a: 'vote', v: false }); ok(s, 'p3', { a: 'vote', v: true });
   assert.equal(s.out.y, 3); assert.equal(s.out.n, 1); s.players.forEach(q => ok(s, q.id, { a: 'ok' })); p('p0').cards = ['hancer']; const r = p('p0').rep, r2 = p('p2').rep, c = p('p1').cash;
   no(s, 'p2', { a: 'night', snitch: true }); ok(s, 'p0', { a: 'night', dagger: 'p2' }); ok(s, 'p1', { a: 'night', snitch: true }); ok(s, 'p2', { a: 'night' }); ok(s, 'p3', { a: 'night' });
-  assert.equal(p('p0').rep, r - 2); assert.equal(p('p2').rep, r2); assert.ok(p('p1').cash >= c + 150); const n = s.last.news.find(q => q.k === 'snitch'); assert.ok(n && !/O1/.test(n.t)); assert.ok(!s.last.news.some(q => q.k === 'fail')); console.log('ihbar tamam');
+  assert.equal(p('p0').rep, r - 2); assert.equal(p('p2').rep, r2); assert.ok(p('p1').cash >= c + 100); const n = s.last.news.find(q => q.k === 'snitch'); assert.ok(n && !/O1/.test(n.t)); assert.ok(!s.last.news.some(q => q.k === 'fail')); console.log('ihbar tamam');
 }
 { // denetim: ajanda adı ve el sayısı suikastçıyı ele vermez; kasayla kaçarken ölen parayı götüremez; atlama botları susturmaz
-  const s = mk(), p = id => E.P(s, id); s.players.forEach(q => q.cards = []); p('p0').goal = { k: 'hancer' }; p('p0').st.stab = 1; ok(s, 'p0', { a: 'claim' }); assert.ok(!/Brutus/.test(JSON.stringify(E.view(s, 'p1')))); assert.equal(E.view(s, 'p1').players.find(q => q.id === 'p0').hand, undefined);
+  const s = mk(), p = id => E.P(s, id); s.round = 3; s.players.forEach(q => q.cards = []); p('p0').goal = { k: 'hancer' }; p('p0').st.stab = 1; ok(s, 'p0', { a: 'claim' }); assert.ok(!/Brutus/.test(JSON.stringify(E.view(s, 'p1')))); assert.equal(E.view(s, 'p1').players.find(q => q.id === 'p0').hand, undefined);
   assert.ok(E.view(s, 'p1').players.every(q => ['Fakir', 'Orta', 'Zengin'].includes(q.wealth)));
   s.pacts = [{ id: 'x', m: ['p2', 'p3'], pot: 180, age: 2 }]; elect(s, 'p1'); s.lawOpts = ['af', 'acikoy']; law(s, 'keep'); p('p2').bot = p('p2').ai = true;
   no(s, 'p0', { a: 'force' }); s.since = 0; ok(s, 'p0', { a: 'force' }); assert.ok(E.needs(s, 'p2')); ok(s, 'p2', { a: 'vote', v: false }); s.players.forEach(q => ok(s, q.id, { a: 'ok' }));
-  s.round = 6; p('p2').wound = true; p('p0').cards = ['hancer']; p('p1').cards = ['hancer']; const c = p('p3').cash;
+  s.round = 6; p('p2').hp = 1; p('p0').cards = ['hancer']; p('p1').cards = ['hancer']; const c = p('p3').cash;
   ok(s, 'p0', { a: 'night', dagger: 'p2' }); ok(s, 'p1', { a: 'night', dagger: 'p2' }); ok(s, 'p2', { a: 'night', steal: true }); ok(s, 'p3', { a: 'night' });
   assert.ok(p('p2').dead); assert.ok(p('p3').cash >= c + 180); const K = s.last.news.map(n => n.k); assert.ok(K.indexOf('snake') < K.indexOf('stab')); console.log('denetim tamam');
   const t = E.newGame('a'); E.addPlayer(t, { id: 'a', name: 'cicero' }); ok(t, 'a', { a: 'bots', n: 6 }); assert.ok(E.addPlayer(t, { id: 'b', name: 'CİCERO' })); assert.equal(t.players.length, 7);
+}
+{ // 3 kalp, 3 hançer, kalkan, kart değiştir, 1. tur yasağı, reddedilen plan
+  const s = mk(5), p = id => E.P(s, id), ids = ['p0', 'p1', 'p2'];
+  no(s, 'p0', { a: 'offer', k: 'plot', to: 'p1', x: 'p4' }); const night = () => { if (s.phase === 'turn') turns(s); if (s.phase === 'elect') s.players.forEach(q => ok(s, q.id, { a: 'elect', to: null })); s.lawOpts = ['af', 'acikoy']; law(s, 'keep'); for (const f of ['vote', 'result']) s.players.forEach(q => s.phase === f && ok(s, q.id, f === 'vote' ? { a: 'vote', v: null } : { a: 'ok' })); assert.equal(s.phase, 'night'); };
+  const stab = l => { night(); p('p4').cards = p('p4').cards.filter(c => c !== 'kalkan'); s.players.forEach(q => { if (l.includes(q.id)) q.cards = ['hancer']; }); const r = p('p4').rep; [...s.players].forEach(q => ok(s, q.id, { a: 'night', dagger: l.includes(q.id) ? 'p4' : null })); return r - p('p4').rep; };
+  night(); p('p0').cards = ['hancer', 'casus']; no(s, 'p0', { a: 'night', dagger: 'p4' }); no(s, 'p0', { a: 'night', swap: 'veto' }); s.deck = ['iftira']; ok(s, 'p0', { a: 'night', swap: 'casus' }); s.players.slice(1).forEach(q => ok(s, q.id, { a: 'night' })); assert.ok(p('p0').cards.includes('iftira')); assert.ok(!s.players.some(q => q.cards.includes('cifte')));
+  assert.equal(stab(ids.slice(0, 2)), 4); assert.equal(p('p4').hp, 2); assert.equal(stab(ids), 6); assert.equal(p('p4').hp, 1); assert.ok(!p('p4').dead); // 4. turdan önce son kalp gitmez
+  ok(s, 'p0', { a: 'offer', k: 'plot', to: 'p1', x: 'p4' }); no(s, 'p0', { a: 'offer', k: 'plot', to: 'p2', x: 'p4' }); ok(s, 'p1', { a: 'refuse', id: s.offers[0].id }); no(s, 'p0', { a: 'offer', k: 'plot', to: 'p1', x: 'p4' }); ok(s, 'p0', { a: 'offer', k: 'plot', to: 'p2', x: 'p4' });
+  s.round = 5; assert.equal(stab(ids.slice(0, 2)), 4); assert.ok(p('p4').dead); console.log('kalp tamam');
+  const o = mk(); o.players.forEach(q => { delete q.hp; q.cards.push('cifte'); }); o.players[0].wound = true; E.revive(o); assert.equal(o.players[0].hp, 2); assert.equal(o.players[1].hp, 3); assert.ok(!o.players.some(q => q.cards.includes('cifte')));
 }
