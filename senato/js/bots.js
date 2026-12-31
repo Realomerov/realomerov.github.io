@@ -1,6 +1,6 @@
 // Bot aklı: eksik oyuncuyu tamamlar, kopan oyuncunun yerine geçer.
 import { T, LAWS, PROV, R, MINDS } from './data.js';
-import { P, canDev, alive, owned, cities, hasProv, rent, rep, value, devCost, barred, askBad, pactOf, mate, need, goalDone, candidates, ports, voteKind, winAt } from './engine.js';
+import { P, canDev, limitBad, devFar, strife, alive, owned, cities, hasProv, rent, rep, value, devCost, barred, askBad, pactOf, mate, need, goalDone, candidates, ports, voteKind, winAt } from './engine.js';
 const rnd = Math.random, pick = a => a[Math.floor(rnd() * a.length)], best = (a, f) => a.map(x => [x, f(x) + rnd()]).sort((x, y) => y[1] - x[1])[0]?.[0];
 const same = (s, id, i) => T[i].g ? cities(s, id).filter(j => T[j].g === T[i].g && j !== i).length : ports(s, id).length;
 const mind = p => MINDS[p.mind] || { soz: 0.88, kasa: 1, cal: 0.45, ihbar: 1, plan: 1, oy: 1, kin: 10, hirs: 1 };
@@ -34,6 +34,9 @@ export function botMove(s, p) {
       return { a: p.cash - T[p.pos].p >= (same(s, p.id, p.pos) ? 0 : keep) ? 'yes' : 'no' };
     }
     if (canDev(s, p)) { const c = devCost(s, p.pos, p.id), x = pactOf(s, p.id); if (x && x.pot >= c && rnd() < 0.5) return { a: 'dev', i: p.pos, pot: true }; if (p.cash - c > 150) return { a: 'dev', i: p.pos }; }
+    if (p.cards.includes('mimar')) { const c = devFar(s, p).filter(i => p.cash - devCost(s, i, p.id) > 150); if (c.length) return { a: 'card', k: 'mimar', i: best(c, i => rent(s, i)) }; }
+    if (p.cards.includes('santaj') && D.cash >= 80 && rnd() < 0.5) return { a: 'card', k: 'santaj', to: D.id };
+    if (p.cards.includes('hatip') && p.inf < 8 && rnd() < 0.6) return { a: 'card', k: 'hatip' };
     if (p.cards.includes('casus') && rnd() < 0.3) return { a: 'card', k: 'casus', to: D.id };
     return p.cash > 550 && p.inf < 8 ? { a: 'inf' } : { a: 'end' };
   }
@@ -58,10 +61,12 @@ export function botMove(s, p) {
   const plan = p.plot && !P(s, p.plot.x).dead && p.cards.includes('hancer') && !barred(s) && rnd() < mind(p).soz; // arada sözünü tutmaz
   const dagger = plan ? p.plot.x : go && !p.plot ? D.id : null, card = dagger || rnd() < 0.3 ? null : shadeMove(s, p, F, D);
   const W = p.plot && P(s, p.plot.w), snitch = !!W && !W.dead && !dagger && !plan && rnd() < (rep(s, W) >= rep(s, p) ? 0.6 : 0.3) * mind(p).ihbar; if (snitch) return { a: 'night', snitch: true, steal: false };
-  const junk = !dagger && !card && p.cards.length > 2 && !p.cards.includes('hancer') && rnd() < 0.6 ? ['casus', 'veto', 'iftira', 'hirsiz', 'sabotaj'].find(k => p.cards.includes(k)) : null;
+  const junk = !dagger && !card && p.cards.length > 2 && !p.cards.includes('hancer') && rnd() < 0.6 ? ['casus', 'veto', 'fitne', 'iftira', 'hirsiz', 'sabotaj'].find(k => p.cards.includes(k)) : null;
   return { a: 'night', dagger, card, swap: junk, steal: pot >= 125 && rnd() < (p.goal?.k === 'kasa' && !p.claimed ? 0.6 : pot / 2200 * mind(p).kasa) };
 }
 function shadeMove(s, p, F, D) {
+  if (p.cards.includes('hekim') && p.hp < R.hp) return { k: 'hekim' };
+  if (p.cards.includes('fitne')) { const c = strife(s, p); if (c.length && (c.includes(D) || rnd() < 0.3)) return { k: 'fitne', to: (c.includes(D) ? D : pick(c)).id }; }
   if (p.cards.includes('iftira') && D.inf) return { k: 'iftira', to: D.id };
   if (p.cards.includes('sabotaj')) { const c = F.filter(q => q.id !== mate(s, p.id) && !hasProv(s, q.id, 'G')).flatMap(q => cities(s, q.id)); if (c.length) return { k: 'sabotaj', i: best(c, i => rent(s, i)) }; }
   if (p.cards.includes('hirsiz')) { const q = F.filter(q => q.cards.length); if (q.length) return { k: 'hirsiz', to: pick(q).id }; }
@@ -96,13 +101,13 @@ export function botDeal(s, p) {
     return { a: 'refuse', id: o.id, why: o.note === 'sus' ? 'O kadar veremem.' : !ok ? 'Bende o yok.' : gw === 0 ? 'Karşılığında bir şey vermiyorsun.' : gift && gw >= aw ? 'Sana eyalet tamamlatmam.' : gw >= (aw + gift) * 0.75 ? 'Yaklaştın, biraz daha ver.' : 'Çok az.' };
   }
   if (s.phase !== 'turn' || s.offers.some(x => x.from === p.id)) return null;
-  if (voteKind(s) === 'elect' && rnd() < 0.12 && candidates(s).includes(p)) { const c = foes(s, p).filter(q => !q.vow); if (c.length) { const q = c.find(q => q.id === mate(s, p.id)) || pick(c); return { a: 'offer', k: 'oy', to: q.id, x: p.id, cash: mate(s, p.id) === q.id ? 0 : p.cash > 500 ? pick([50, 100]) : 0 }; } }
+  if (voteKind(s) === 'elect' && rnd() < 0.12 && candidates(s).includes(p)) { const c = foes(s, p).filter(q => !q.vow && !limitBad(s, p, 'oy', q)); if (c.length) { const q = c.find(q => q.id === mate(s, p.id)) || pick(c); return { a: 'offer', k: 'oy', to: q.id, x: p.id, cash: mate(s, p.id) === q.id ? 0 : p.cash > 500 ? pick([50, 100]) : 0 }; } }
   if (!p.plot && p.cards.includes('hancer') && !askBad(s, p) && !barred(s) && rnd() < (danger(s, p).cand || p.grudge === danger(s, p).id && mind(p).kin > 20 || rep(s, danger(s, p)) > winAt(s) - 5 ? 0.8 : 0.35) * mind(p).plan) { // Suikast için ortak arar
     const D = danger(s, p), c = foes(s, p).filter(q => q !== D && !q.plot && !askBad(s, p, q) && mate(s, q.id) !== D.id); if (rep(s, D) >= 4 && c.length) return { a: 'offer', k: 'plot', to: pick(c).id, x: D.id };
   }
-  if (!pactOf(s, p.id) && p.traitor < s.round && rnd() < 0.15) { const c = foes(s, p).filter(q => !pactOf(s, q.id) && q.traitor < s.round); if (c.length) return { a: 'offer', k: 'pact', to: best(c, q => -rep(s, q)).id }; }
+  if (!pactOf(s, p.id) && p.traitor < s.round && rnd() < 0.15) { const c = foes(s, p).filter(q => !pactOf(s, q.id) && q.traitor < s.round && !limitBad(s, p, 'pact', q)); if (c.length) return { a: 'offer', k: 'pact', to: best(c, q => -rep(s, q)).id }; }
   if (rnd() < 0.2) { // Eyaletini büyütecek şehre teklif
-    const c = foes(s, p).flatMap(q => cities(s, q.id)).filter(i => same(s, p.id, i)); if (c.length) { const i = pick(c), pay = Math.round(value(s, i) * (1.5 + rnd() * 0.6) / 10) * 10 + 60; if (p.cash > pay + 80) return { a: 'offer', k: 'trade', to: s.tiles[i].o, give: { cash: pay }, get: { tiles: [i] } }; }
+    const c = foes(s, p).filter(q => !limitBad(s, p, 'trade', q)).flatMap(q => cities(s, q.id)).filter(i => same(s, p.id, i)); if (c.length) { const i = pick(c), pay = Math.round(value(s, i) * (1.5 + rnd() * 0.6) / 10) * 10 + 60; if (p.cash > pay + 80) return { a: 'offer', k: 'trade', to: s.tiles[i].o, give: { cash: pay }, get: { tiles: [i] } }; }
   }
   return null;
 }

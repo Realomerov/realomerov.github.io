@@ -22,12 +22,17 @@ export const T = [
   O, E, C('M', 'Memphis', 'MEM'), E, L('Faros Limanı', 'FAR'), C('M', 'Teb', 'TEB'), O, E, C('M', 'İskenderiye', 'İSK'),
 ];
 export const CARDS = {
-  hancer: { n: 'Hançer', q: 5, d: 'Gece birine at. Aynı kişiye 2 hançer gelirse 1 kalbi ve 4 itibarı gider. 3 hançer 2 kalp götürür.', s: 'Küçük, sessiz ve çok ikna edici.' },
+  hancer: { n: 'Hançer', q: 8, d: 'Gece birine at. Aynı kişiye 2 hançer gelirse 1 kalbi ve 4 itibarı gider. 3 hançer 2 kalp götürür.', s: 'Küçük, sessiz ve çok ikna edici.' },
   casus: { n: 'Casus', q: 4, d: 'Sıranda birinin parasını ve kartlarını, oylamada birinin oyunu gör.', s: 'Duvarların kulağı var, maaşını sen ödüyorsun.' },
   iftira: { n: 'İftira', q: 3, d: 'Gece bir rakip 2 nüfuz kaybeder. Kimin yaptığı bilinmez.', s: 'Doğru olması gerekmez, hızlı olması yeter.' },
   sabotaj: { n: 'Sabotaj', q: 3, d: 'Gece bir şehri vur: gelecek tur gelir ve vergi getirmez. Kimin yaptığı bilinmez.', s: 'Lamba devrilmiş. Yine.' },
   veto: { n: 'Veto', q: 2, d: 'Geçen yasayı iptal et.', s: 'Latincesi kısa: istemiyorum.' },
   kalkan: { n: 'Kalkan', q: 1, d: 'Sana gelen hançerlerden birini kendiliğinden durdurur. İki hançerlik suikast boşa çıkar.', s: 'Dostluk güzel, bronz daha güzel.' },
+  mimar: { n: 'Mimar', q: 3, d: 'Sıranda, üstünde olmadığın bir şehrini geliştir. Bedelini yine ödersin.', s: 'Teslim tarihi: Jüpiter izin verirse.' },
+  hatip: { n: 'Hatip', q: 2, d: 'Sıranda 2 nüfuz kazan.', s: 'Üç saat konuştu. Kimse ne dediğini hatırlamıyor, herkes alkışladı.' },
+  santaj: { n: 'Şantaj', q: 2, d: 'Sıranda bir rakipten 150 altın al. Kimin yaptığını herkes görür.', s: 'Güzel villa. Yanarsa yazık olur.' },
+  hekim: { n: 'Hekim', q: 1, d: 'Gece 1 kalbini geri kazan. O gece ölürsen işe yaramaz.', s: 'Yunan, pahalı ve şaşırtıcı biçimde ayık.' },
+  fitne: { n: 'Fitne', q: 2, d: 'Gece başkalarının ortaklığını boz. Kasaları yarı yarıya bölünür. Kimin yaptığı bilinmez.', s: 'Bir fısıltı yeter, gerisini onlar halleder.' },
   hirsiz: { n: 'Hırsız', q: 2, d: 'Gece bir rakipten rastgele bir kart çal. Kimin yaptığı bilinmez.', s: 'Kalabalıkta çarpışan o kibar adam.' },
 };
 export const LAWS = {
@@ -65,7 +70,7 @@ export const MINDS = {
   temkinli: { n: 'Temkinli', d: 'Kavgadan uzak durur, geç ortaya çıkar.', soz: 0.95, kasa: 0.4, cal: 0.2, ihbar: 0.4, plan: 0.3, oy: 1, kin: 15, hirs: 0.5, ret: 'Adımı bu işe karıştırma.' },
 };
 export const COLORS = ['#f0604f', '#45bff0', '#cfe05a', '#f1ebe2', '#ff8fc7', '#b592ff', '#ffa53a'];
-export const R = { cash: 1000, inf: 3, win: 12, winBig: 10, safe: 4, crisis: 10, trib: 30, hp: 3, stab: 2, rent: 0.4, hand: 4, goal: 3, max: 7, min: 3 };
+export const R = { cash: 1000, inf: 3, win: 12, winBig: 10, safe: 4, crisis: 7, trib: 40, hp: 3, stab: 2, rent: 0.4, hand: 4, goal: 3, max: 7, min: 3 };
 // Gece haberlerinin ağzı
 export const SAY = {
   calm: ['Roma bu gece sessizdi. Bu hiç iyiye işaret değil.', 'Bekçiler hiçbir şey görmedi. Bekçilere de kimse inanmadı.', 'Herkes evindeydi. Herkes bunu üst üste iki kez söyledi.', 'Bu gece yalnızca kediler kavga etti.'],

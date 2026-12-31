@@ -115,3 +115,18 @@ console.log('suikast planı tamam');
   const s = E.newGame('p0'); E.addPlayer(s, { id: 'p0', secret: 'x', name: 'A' }); ok(s, 'p0', { a: 'bots', n: 3 }); ok(s, 'p0', { a: 'start' }); assert.ok(s.players.slice(1).every(q => q.mind) && !s.players[0].mind); assert.ok(!/"mind"|"grudge"/.test(JSON.stringify(E.view(s, 'p0'))));
   const t = mk(), p = E.P(t, t.cur); t.stage = 'land'; t.land = { k: 'buy' }; p.pos = 1; ok(t, p.id, { a: 'yes' }); if (t.cur === p.id) { no(t, p.id, { a: 'dev', i: 1 }); t.fresh = -1; ok(t, p.id, { a: 'dev', i: 1 }); assert.equal(t.tiles[1].l, 1); } console.log('kişilik tamam');
 }
+
+{ // turda her tür teklif için tek kişi; aynı kişiyle pazarlık serbest, cevapsız geri çekilen hak yemez
+  const s = mk(), c = s.cur, [a, b] = s.players.filter(q => q.id !== c), p = E.P(s, c); s.stage = 'act'; p.cash = 1000; const tr = (q, n) => ({ a: 'offer', k: 'trade', to: q.id, give: { cash: n }, get: { inf: 1 } }), last = () => s.offers.at(-1).id;
+  ok(s, c, tr(a, 10)); ok(s, c, { a: 'refuse', id: last() }); ok(s, c, tr(b, 10)); ok(s, b.id, { a: 'refuse', id: last() }); no(s, c, tr(a, 10)); ok(s, c, tr(b, 20)); ok(s, c, { a: 'refuse', id: last() }); no(s, c, tr(a, 10));
+  ok(s, c, { a: 'offer', k: 'pact', to: a.id }); no(s, c, { a: 'offer', k: 'pact', to: b.id }); assert.ok(!('used' in E.view(s, a.id).players.find(q => q.id === c))); s.round++; ok(s, c, tr(a, 10)); console.log('teklif sınırı tamam');
+}
+{ // yeni kartlar
+  const day = (k, x, f) => { const s = mk(), p = E.P(s, s.cur); s.stage = 'act'; p.cards = [k]; p.cash = 1000; const q = s.players.find(z => z !== p); f(s, p, q, () => ok(s, p.id, { a: 'card', k, ...x(q) })); assert.ok(!p.cards.includes(k) || s.round > 1); };
+  day('hatip', () => ({}), (s, p, q, go) => { const n = p.inf; go(); assert.equal(p.inf, n + 2); });
+  day('santaj', q => ({ to: q.id }), (s, p, q, go) => { q.cash = 90; go(); assert.equal(q.cash, 0); assert.equal(p.cash, 1090); });
+  day('mimar', () => ({ i: 1 }), (s, p, q, go) => { no(s, p.id, { a: 'card', k: 'mimar', i: 1 }); s.tiles[1].o = p.id; p.pos = 5; const d = E.devCost(s, 1, p.id); go(); assert.equal(s.tiles[1].l, 1); assert.equal(p.cash, 1000 - d); });
+  const s = mk(), [a, b, c] = s.players; s.phase = 'night'; s.sub = {}; s.cur = null; s.round = 3; a.cards = ['fitne']; b.cards = ['hekim']; b.hp = 1; c.cards = ['hekim']; c.hp = 3; s.pacts = [{ id: 'x', m: [b.id, c.id], pot: 100, age: 2 }];
+  const N = (p, card) => ({ a: 'night', card }); no(s, c.id, N(c, { k: 'hekim' })); no(s, b.id, N(b, { k: 'fitne', to: a.id })); ok(s, a.id, N(a, { k: 'fitne', to: b.id })); ok(s, b.id, N(b, { k: 'hekim' })); for (const p of s.players) if (s.phase === 'night' && !s.sub[p.id]) ok(s, p.id, { a: 'night' });
+  assert.equal(b.hp, 2); assert.equal(s.pacts.length, 0); assert.ok(s.last.news.some(n => /fitne/.test(n.t)) && !s.last.news.some(n => n.t.includes(a.name) && /fitne/.test(n.t))); console.log('yeni kartlar tamam');
+}
