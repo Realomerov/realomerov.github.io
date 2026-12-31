@@ -117,3 +117,15 @@ details{background:var(--bg2);border-radius:13px;padding:0 14px}details[open]{pa
 .t u{inset:auto 0 0;height:5px;justify-content:center;align-items:center;gap:3px}.t u i{width:4px;height:4px;background:#17100f}.t.p.o:has(u i){box-shadow:inset 0 -7px 0 var(--g),inset 0 -9px 0 #1d1618;padding-bottom:8px}.t.p.o:has(u i) u{height:7px}
 .cityb{top:16.5%;min-height:40px;padding:4px 12px;font-size:14px}.dice{inset:31% 0 auto}.popc .fr>svg{background:#382d32;border-radius:12px;padding:6px;width:56px;height:56px}
 @media(max-height:700px){.law{padding:12px 14px;gap:8px;display:grid;grid-template-columns:1fr 1.3fr}.law h3{grid-column:1/-1;font-size:20px}.law p{order:2;font-size:15px}.law p+p{border:0;padding:0;order:1}.t.p,.t.p.o,.t.p.o:has(u i){padding-bottom:3px;box-shadow:inset 0 -3px 0 var(--g)}.t.p.o:has(u i) u{height:4px}.t u i{width:3px;height:3px}}
+/* sade tahta: renk yalnızca sahibi olan şehirde, ortada sıradaki oyuncu */
+.t{background:#2a2024;color:#a99a93}.t.p{background:#2f2529;color:#d5c8bf;box-shadow:inset 0 -4px 0 color-mix(in srgb,var(--g) 75%,#2f2529)}.t:not(.p,.o) svg{opacity:.45}.pl{color:#a99a93;text-shadow:none}.pl::before{display:none}.pl.full::before{display:block}
+.bw:not(.flat) #art svg{display:none}.view{box-shadow:0 0 0 2px var(--c,transparent)}.mine .view{box-shadow:0 0 0 3px var(--c)}
+.tc.turn{position:absolute;inset:17% 17%;z-index:6;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center}
+.bw:not(.flat) .tc .cap{position:static;background:none;padding:0;display:flex;align-items:center;gap:8px;font:700 21px/1.2 AS,sans-serif;color:var(--c)}.bw:not(.flat) .tc:not(.turn) .cap{position:absolute;inset:42% 17% auto;justify-content:center;color:var(--ink)}
+.tc .cap b{font-weight:800}.tc .cap svg{width:24px;height:31px;flex:none}.tc .dice{position:static;gap:12px}.tc .dice:empty{display:none}.msg{font-size:15px;line-height:1.3;color:var(--mut)}.msg p{margin:4px 0 0;color:var(--ink)}.flat .msg{display:none}
+.tc.up,.tc.down{background:#1d1618e6;border-radius:14px;padding:6px 10px;gap:3px;justify-content:center}.tc.turn.up{inset:8px 12% auto}.tc.turn.down{inset:auto 12% 8px}.tc.up .dice svg,.tc.down .dice svg{width:30px;height:30px}
+.cityb{top:auto;bottom:14%;background:none;color:var(--mut);text-decoration:underline;text-underline-offset:3px}.open .mapb{bottom:26%}
+.pawn.on{z-index:6;width:7.6%;height:9.8%;margin:-1.6% 0 0 -1%;filter:drop-shadow(0 0 4px #fff)}
+.ppl button{justify-content:flex-start;min-height:72px;gap:2px;border-radius:13px}.ppl .hp{margin-top:2px}.ppl .on{background:var(--card);box-shadow:inset 0 0 0 2px var(--c)}
+.ppl:has(>:nth-child(5)) button{min-height:58px}
+@media(max-height:700px){.t.p{box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--g) 75%,#2f2529)}.tc .dice svg{width:36px;height:36px}.tc.turn{gap:3px}.cityb{bottom:19%;min-height:30px;padding:2px 8px;font-size:13px}.tc.turn{inset:14% 17% 26%}.tc .cap{font-size:18px!important}.msg{font-size:13px}.pl{font-size:10px}}
