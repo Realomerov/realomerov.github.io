@@ -70,7 +70,7 @@ export const skip = () => { if (G.ses?.host && S && S.players.filter(p => !p.bot
 let lookAt = 0;
 // Tek insan varken botlar, sahne bitene ve gece haberi kapanana kadar bekler (en çok 25 sn). Kalabalık masada kimse kimseyi bekletmez, yalnızca kısa bir ara verilir.
 function looking(now) { if (!G.look?.() || S.players.filter(p => !p.bot).length > 1) { lookAt = 0; return false; } lookAt ||= now; return now - lookAt < 25000; }
-let shown = ''; const SHOW = { harac: 5200, dagit: 2600, vergi: 2900 };
+let shown = ''; const SHOW = { harac: 5200, dagit: 2600, vergi: 2900, hatip: 2600, mimar: 3000, santaj: 3400, veto: 3400 };
 function showTime(now) { const x = S.show?.at(-1); if (!x || x.id === shown) return; shown = x.id; if (S.players.filter(p => !p.bot).length > 1) botAt = Math.max(botAt, now + (SHOW[x.k] || 0) * PACE[pace()]); }
 let paused = '';
 function pause(now) { if (!['present', 'result'].includes(S.phase)) return false; const k = [S.epoch, S.round, S.phase].join(); if (k === paused) return false; paused = k; if (S.players.some(p => !p.bot && E.needs(S, p.id))) return false; botAt = Math.max(botAt, now + 2600 * PACE[pace()]); return true; }

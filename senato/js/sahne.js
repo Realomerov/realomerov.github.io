@@ -1,5 +1,5 @@
 // Tahtanın ortasında oynayan kısa sahneler. Herkesin bildiği olayları gösterir; gizli olan hiçbir şeyi ele vermez.
-import { PROV, R } from './data.js';
+import { PROV, R, T, CARDS, LAWS } from './data.js';
 import * as E from './engine.js';
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], still = matchMedia('(prefers-reduced-motion:reduce)');
 /* ---------- çizimler ---------- */
@@ -13,6 +13,8 @@ const DAG = '<svg viewBox="0 0 40 46"><path d="M20 45l5-24H15z" fill="#eee"/><pa
 const HEART = 'M20 34Q3 22 4 12 6 3 14 5q5 2 6 7 1-5 6-7 8-2 10 7 1 10-16 22z';
 const LAUREL = `<svg viewBox="0 0 120 60" aria-hidden="true">${[1, -1].map(d => `<g transform="translate(60 0) scale(${d} 1)">${[0, 1, 2, 3, 4].map(i => { const a = .25 + i * .5, x = 44 * Math.sin(a), y = 30 + 24 * Math.cos(a); return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="10" ry="4.500" transform="rotate(${(-a * 57 + 25).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${i % 2 ? '#dcb878' : '#efcf92'}"/>`; }).join('')}</g>`).join('')}</svg>`;
 
+const KESE = '<svg viewBox="0 0 90 80" aria-hidden="true"><ellipse cx="45" cy="74" rx="34" ry="5" fill="#0006"/><path d="M30 22Q4 40 10 62q3 12 35 12t35-12q6-22-20-40z" fill="#7a4a35"/><path d="M30 22Q4 40 10 62q2 8 14 10Q14 46 40 22z" fill="#fff" opacity=".09"/><path d="M26 8q19 8 38 0l-5 15H31z" fill="#93604a"/><path d="M28 20h34v6H28z" fill="#dcb878"/></svg>';
+const ALEV = '<svg viewBox="0 0 40 44"><path d="M20 2c10 11 13 18 13 25a13 14 0 01-26 0c0-6 3-8 5-13 2 3 3 5 4 5 1-6 0-10 4-17z" fill="#e8743c"/><path d="M20 19c6 7 7 10 7 13a7 8 0 01-14 0c0-5 5-7 7-13z" fill="#ffd98a"/></svg>';
 export const HELM = '<svg viewBox="0 0 90 60" aria-hidden="true"><path d="M20 52q-2-40 25-40t25 40q-25-10-50 0z" fill="#aeb6ba"/><path d="M41 8h8v40h-8z" fill="#e3e7e8"/><path d="M22 34Q4 30 3 4q9 16 24 15zM68 34q18-4 19-30-9 16-24 15z" fill="#efe5db"/></svg>';
 /* ---------- yardımcılar ---------- */
 let ui = {}, Q = [], cur = null, run = 0, slow = 1; // ui: sayfanın verdikleri (N, chip, tile, V, free, change)
@@ -38,6 +40,13 @@ const lid = x => $('#kapak')?.classList.toggle('acik', x), full = n => { const e
 const chest = t => `<div class="kasa">${CHEST}</div><p class="soz">${t}</p>`, gate = t => `<div class="ikili"><div class="barbar">${BARBAR}</div><div class="kasa">${CHEST}</div></div><p class="soz">${t}</p>`;
 const coins = (n, a, b, o = {}) => { for (let k = 0; k < n; k++) fly('', a, b, { ...o, delay: (o.delay || 0) + k * (o.gap || 90) }); };
 const col = id => E.P(ui.V(), id)?.color || '#dcb878';
+const wob = (e, n = 4) => an(e, [0, -n, n, 0].map(r => ({ transform: `rotate(${r}deg)` })), { duration: 350 });
+const mid = () => box($('#vw')), Ben = id => id === ui.V().me;
+const night = async () => { $('#bw').classList.add('gece'); await wait(650); $('#bw').classList.remove('gece'); };
+const card = (k, back) => `<div class="kart${back ? ' ters' : ''}"><div class="yuz">${ui.icon(k)}<b>${CARDS[k].n}</b></div><div class="arka">${LAUREL}</div></div>`;
+const flip = e => { if (!e) return; e.classList.remove('ters'); an(e, [{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(0) scale(1.12)', offset: .7 }, { transform: 'none' }], { duration: 520 }); };
+// Aynı olay herkeste aynı süre oynar: ekrana kimin daha uzun baktığı, kimin yaptığını ele vermesin.
+const even = (t0, ms) => wait(Math.max(0, ms - (Date.now() - t0) / slow));
 /* ---------- sahneler ---------- */
 const S = {
   // Tur başı: herkes şehirlerinden gelir alır. Yalnızca kendi toplamını görürsün.
@@ -72,6 +81,57 @@ const S = {
     fly(DAG, [x - 60, y], $('.kalp'), { cls: 'hanc', arc: 0, ms: 420, end: 1 }); fly(DAG, [x + 60, y], $('.kalp'), { cls: 'hanc', arc: 0, ms: 420, delay: 140, end: 1 }); await wait(520); $('.kalp').classList.add('kirik'); shake(6); navigator.vibrate?.(60);
     say(`${ui.N(to)} hançerlendi`); const c = ui.chip(to); an(c, [0, -5, 5, 0].map(r => ({ transform: `rotate(${r}deg)` })), { duration: 350 }); pulse(c, '#e8604f'); if (t) float(c, t); await wait(1700);
   },
+  // Gece kartları. own: bu olayda payım varsa benim gördüğüm; yoksa yok.
+  async hirsiz({ to, own }) {
+    const t0 = Date.now(), C = ui.chip(to), m = Ben(to);
+    if (own && !m) {
+      scene(`<div class="cekme"><div class="kese">${KESE}</div></div><p class="soz">Hırsızın ${ui.N(to)} evinde…</p>`); await night(); wob($('.kese'), 7); await wait(350); $('.cekme').insertAdjacentHTML('beforeend', card(own.c, 1)); const c = $('.cekme .kart'); an(c, [{ translate: '0 60px', scale: .4, opacity: 0 }, { translate: '0 0', scale: 1, opacity: 1 }], { duration: 420 }); await wait(650); flip(c); await wait(250); say(`${ui.N(to)} evinden <b class="hit">${CARDS[own.c].n}</b> çaldın`); await wait(1900);
+      fly(`<div class="kart kucuk"><div class="yuz">${ui.icon(own.c)}</div></div>`, c, ui.chip(ui.V().me), { cls: 'ucan', ms: 700, end: .7, arc: 20 }); if (c) c.style.visibility = 'hidden'; await wait(600); float(ui.chip(ui.V().me), '+1 kart', true);
+    } else if (own) {
+      scene(`<div class="cekme">${card(own.c)}</div><p class="soz">Evine biri girdi…</p>`); await night(); const c = $('.cekme .kart'); await wait(400); wob(c, 5); await wait(450); an(c, [{ translate: '0 0', opacity: 1 }, { translate: '0 10px', opacity: 1, offset: .3 }, { translate: '0 -90px', scale: .5, opacity: 0 }], { duration: 650 }); await wait(620); if (c) c.style.opacity = 0; float(C, '−1 kart'); pulse(C, '#ff8a78'); say(`<b class="no2">${CARDS[own.c].n}</b> kartın çalındı`); await wait(1700); say('Kimin yaptığı bilinmiyor');
+    } else { scene(`<div class="ikon">${ui.icon('hirsiz')}</div><p class="soz">Gece bitti…</p>`); await night(); await wait(300); float(C, '−1 kart'); pulse(C, '#ff8a78'); wob(C); say(`${ui.N(to)} bir kartını çaldırdı`); await wait(2000); say('Kimin yaptığı bilinmiyor'); }
+    await even(t0, 5600);
+  },
+  async bos({ to, own }) {
+    const t0 = Date.now(); scene(`<div class="cekme"><div class="kese">${KESE}</div></div><p class="soz">${own ? `Hırsızın ${ui.N(to)} evinde…` : 'Gece bitti…'}</p>`); await night(); const k = $('.kese'); an(k, [{ transform: 'none' }, { transform: 'rotate(180deg)' }], { duration: 500 }); if (k) k.style.transform = 'rotate(180deg)'; await wait(600); for (const [d, q] of [[0, '#tc'], [250, '#vw']]) fly(MOTH, k, $(q), { cls: 'guve', delay: d, ms: 1600, arc: 60, end: 1 }); say(own ? 'Çalacak kart yoktu, eli boş döndü' : `${ui.N(to)} evinde bir hırsız gezindi, eli boş döndü`); await even(t0, 4000);
+  },
+  async sabotaj({ to, i, own }) {
+    const t0 = Date.now(), t = ui.tile(i), n = T[i].n; scene(`<div class="ikon">${ui.icon('sabotaj')}</div><p class="soz">Gece bitti…</p>`); await night(); fly(ALEV, mid(), t, { cls: 'alev', arc: 30, ms: 700, end: .8 }); await wait(720); t.classList.add('yandi'); shake(4); const f = document.createElement('i'), [x, y] = box(t); f.className = 'u alev yanar'; f.innerHTML = ALEV; $('.game').append(f); f.style.left = x - 14 + 'px'; f.style.top = y - 24 + 'px';
+    say(Ben(to) ? `Şehrin yanıyor: ${n}` : `${n} yanıyor`); await wait(1300); say(own ? 'Bu tur geliri yok. Senin işin, kimse bilmiyor.' : 'Bu tur gelir ve vergi yok. Fail meçhul.'); await even(t0, 4600);
+  },
+  async fitne({ m, own }) {
+    const t0 = Date.now(), v = ui.V(), nm = id => Ben(id) ? 'Sen' : ui.N(id); scene(`<div class="bag"><span>${nm(m[0])}</span><svg viewBox="0 0 90 40" aria-hidden="true"><g id="z1"><rect x="6" y="12" width="40" height="17" rx="8.500" fill="none" stroke="#dcb878" stroke-width="6"/></g><g id="z2"><rect x="42" y="12" width="40" height="17" rx="8.500" fill="none" stroke="#dcb878" stroke-width="6"/></g><path id="simsek" d="M50-6L36 18h9l-6 26 17-30h-9z" fill="#ff8a78"/></svg><span>${nm(m[1])}</span></div><p class="soz">Bir fısıltı dolaşıyor…</p>`);
+    await wait(900); $('.bag')?.classList.add('koptu'); shake(4); for (const id of m) { wob(ui.chip(id)); pulse(ui.chip(id), '#ff8a78'); } say(`${m.includes(v.me) ? 'Ortaklığın' : 'Ortaklıkları'} bu tur askıda. ${own ? 'Senin işin, kimse bilmiyor.' : 'Fail meçhul.'}`); await even(t0, 3900);
+  },
+  async hekim({ to }) {
+    scene(`<svg class="kalp kirik" viewBox="0 0 40 38"><g id="k1"><path d="${HEART}" fill="#e8604f"/></g><g id="k2"><path d="${HEART}" fill="#e8604f"/></g></svg><p class="soz">Gece kapı çaldı…</p>`); await wait(900); const [x, y] = mid(); fly(ui.icon('hekim'), [x, y - 60], $('.kalp'), { cls: 'mektup', ms: 500, arc: 0 }); await wait(520); $('.kalp')?.classList.remove('kirik'); jump($('.kalp')); pulse(ui.chip(to), '#7fb3a6'); float(ui.chip(to), '+1 kalp', true); say(Ben(to) ? 'Hekim geldi, 1 kalbin iyileşti' : `${ui.N(to)} gece iyileşti`); await wait(2000);
+  },
+  async kalkan({ to }) {
+    scene(`<div class="ikon kocaman">${ui.icon('kalkan')}</div><p class="soz">Karanlıkta hançerler…</p>`); await wait(700); const [x, m] = mid(), y = m - $('#vw').offsetHeight / 2 + 34, k = $('.ikon'); for (const s of [-1, 1]) fly(DAG, [x + s * 60, y], k, { cls: 'hanc', arc: 0, ms: 400, delay: s > 0 ? 150 : 0, end: 1 }); await wait(400); const [kx, ky] = box(k); an(k, [{ transform: 'none' }, { transform: 'scale(1.18)' }, { transform: 'none' }], { duration: 300 }); shake(5);
+    if (!still.matches) for (const s of [-1, 1]) { const e = document.createElement('i'); e.className = 'u hanc'; e.innerHTML = DAG; $('.game').append(e); e.style.left = kx - 15 + 'px'; e.style.top = ky - 20 + 'px'; an(e, [{ transform: 'none', opacity: 1 }, { transform: `translate(${s * 70}px,-34px) rotate(${s * 220}deg)`, opacity: 1, offset: .5 }, { transform: `translate(${s * 85}px,60px) rotate(${s * 420}deg)`, opacity: 0 }], { duration: 800, fill: 'forwards' }); }
+    say(Ben(to) ? 'Kalkanın seni kurtardı' : `${ui.N(to)} kalkanıyla kurtuldu`); pulse(ui.chip(to), '#dcb878'); await wait(1300); say('Saldıranlar karanlıkta kaçtı'); await wait(1500);
+  },
+  // Gündüz kartları
+  async casus({ to, cash, inf, cards }) {
+    scene(`<div class="goz">${ui.icon('casus')}</div><p class="soz">Casusun ${ui.N(to)} peşinde</p>`); an($('.goz'), [{ transform: 'scaleY(.06)' }, { transform: 'scaleY(.06)', offset: .4 }, { transform: 'scaleY(1.1)', offset: .8 }, { transform: 'none' }], { duration: 800 }); await wait(1100);
+    scene(`<div class="el${cards.length > 2 ? ' cok' : ''}">${cards.map(k => card(k, 1)).join('') || '<p class="soz">Elinde kart yok</p>'}</div><p class="soz">${ui.N(to)}: <b class="hit">${cash} altın, ${inf} nüfuz</b></p>`); await wait(400); for (const c of $$('.el .kart')) { flip(c); await wait(350); } await wait(3200);
+  },
+  async casusoy({ to, v, x }) {
+    const w = v == null ? 'Çekimser' : v ? 'Evet' : 'Hayır'; scene(`<div class="goz">${ui.icon('casus')}</div><p class="soz">Casusun ${ui.N(to)} peşinde</p>`); an($('.goz'), [-10, 10, 0].map(q => ({ transform: `translateX(${q}px)` })), { duration: 700 }); await wait(1000);
+    scene(`<div class="pusula ters"><span class="yuz"><b class="${v ? 'evet' : ''}">${w}</b>${x} nüfuz</span><span class="arka">Oy</span></div><p class="soz">${ui.N(to)} ne yazdı?</p>`); await wait(450); flip($('.pusula')); await wait(350); say(`${ui.N(to)}: <b class="hit">${w}</b>, ${x} nüfuz`); await wait(2200);
+  },
+  async santaj({ p, to, n }) {
+    scene(`<div class="ikon">${ui.icon('santaj')}</div><p class="soz">${Ben(p) ? `${ui.N(to)} için bir mektup yazdın` : Ben(to) ? `${ui.N(p)} sana bir mektup yolladı` : `${ui.N(p)}, ${ui.N(to)} için bir mektup yazdı`}</p>`); await wait(1000); const k = $('.ikon'); if (k) k.style.visibility = 'hidden'; const a = ui.chip(p), b = ui.chip(to); fly(ui.icon('santaj'), mid(), b, { cls: 'mektup', ms: 700, end: .8, arc: 20 }); await wait(720); wob(b); float(b, '−' + n); coins(7, b, a, { gap: 80, arc: 16, ms: 800 }); say(`Şantaj: ${n} altın`); await wait(950); float(a, '+' + n, true); pulse(a, '#dcb878'); await wait(1300);
+  },
+  async veto({ law, y, n, own }) {
+    const t0 = Date.now(); scene(`<div class="ferman"><b>${LAWS[law].n}</b><i></i><i></i><i></i><span class="muhur">VETO</span></div><p class="soz">Yasa geçti: ${y} Evet, ${n} Hayır</p>`); await wait(1100); const m = $('.muhur'); if (m) m.style.opacity = 1; an(m, [{ transform: 'rotate(-14deg) scale(3)', opacity: 0 }, { transform: 'rotate(-14deg) scale(.92)', opacity: 1, offset: .75 }, { transform: 'rotate(-14deg)', opacity: 1 }], { duration: 320 }); await wait(260); shake(7); say(own ? 'Mührü sen bastın, kimse bilmiyor' : 'Yasa iptal. Kimin bastığı bilinmiyor.'); await even(t0, 3700);
+  },
+  async mimar({ p, i }) {
+    const t = ui.tile(i), n = T[i].n; scene(`<div class="ikon">${ui.icon('mimar')}</div><p class="soz">${Ben(p) ? `${n} için mimar tuttun` : `${ui.N(p)}, ${n} için mimar tuttu`}</p>`); jump($('.ikon')); await wait(900); for (let k = 0; k < 5; k++) fly('', mid(), t, { cls: 'tas', delay: k * 110, ms: 600, arc: 30, end: 1 }); await wait(700); t.classList.add('zafer'); for (let k = 0; k < 3; k++) jump(t, k * 240); say(`${n} gelişti, vergisi arttı`); await wait(1700);
+  },
+  async hatip({ p, own }) {
+    const c = ui.chip(p); scene(`<div class="ikon">${ui.icon('hatip')}</div><p class="soz">${Ben(p) ? 'Forum’da konuşuyorsun' : `${ui.N(p)} Forum’da konuşuyor`}</p>`); for (let k = 0; k < 3; k++) an($('.ikon'), [{ transform: 'none' }, { transform: 'scale(1.12) rotate(-4deg)' }, { transform: 'none' }], { duration: 360, delay: k * 380 }); await wait(1200); if (own) { float(c, '+2 nüfuz', true); pulse(c, '#dcb878'); } say(own ? 'Herkes alkışladı: <b class="hit">+2 nüfuz</b>' : 'Üç saat sürdü. Herkes alkışladı.'); await wait(1500);
+  },
   async son({ p }) {
     $('#bw').classList.add('son'); scene(`<div class="celenk">${LAUREL}</div><p class="soz buyuk">Son Tur</p><p class="soz">${ui.N(p)} bu geceyi atlatırsa Sezar</p>`); const c = ui.chip(p); fly('<svg viewBox="0 0 48 30"><path d="M4 26 2 6l11 9L24 2l11 13 11-9-2 20z" fill="#dcb878"/></svg>', $('.celenk'), c, { cls: 'tac', delay: 500, ms: 900, end: 1, arc: 30 }); await wait(1400); pulse(c, '#dcb878'); jump(c); await wait(1500);
   },
@@ -82,13 +142,13 @@ const S = {
   },
 };
 /* ---------- sıra ---------- */
-function clean() { $$('.u').forEach(e => e.remove()); const s = $('#sahne'); if (s) s.innerHTML = ''; $('#bw')?.classList.remove('oyn', 'gece', 'son'); $$('.zafer').forEach(e => e.classList.remove('zafer')); }
+function clean() { $$('.u').forEach(e => e.remove()); const s = $('#sahne'); if (s) s.innerHTML = ''; $('#bw')?.classList.remove('oyn', 'gece', 'son'); $$('.zafer,.yandi').forEach(e => e.classList.remove('zafer', 'yandi')); }
 export function add(k, d = {}, then) { Q.push({ k, d, then, at: Date.now() }); pump(); }
 let pumpT;
 function pump() {
   clearTimeout(pumpT); if (cur || !Q.length) return; const x = Q[0]; if (!x.then && Date.now() - x.at > 30000) { Q.shift(); return pump(); }
   if (document.hidden && x.then) { Q.shift(); x.then(); return pump(); } if (!ui.free(x) || document.hidden) { pumpT = setTimeout(pump, 150); return; }
-  Q.shift(); cur = x; run++; slow = ui.speed(); clean(); $('#bw').classList.add('oyn'); ui.change(); $('#bw').classList.add('oyn'); S[x.k](x.d).catch(e => { if (e !== 'dur') console.error(e); }).then(() => { if (cur === x) stop(); });
+  Q.shift(); cur = x; run++; slow = ui.speed() * (x.d.hiz || 1); clean(); $('#bw').classList.add('oyn'); ui.change(); $('#bw').classList.add('oyn'); S[x.k](x.d).catch(e => { if (e !== 'dur') console.error(e); }).then(() => { if (cur === x) stop(); });
 }
 // Oynayan sahneyi bitirir; bekleyenler sırayla sürer. all: hepsini at.
 export function stop(all) { const x = cur; cur = null; run++; clean(); const rest = all ? Q : []; if (all) Q = []; if (x) ui.change(); x?.then?.(); rest.forEach(q => q.then?.()); if (!all) pumpT = setTimeout(pump, 120); }

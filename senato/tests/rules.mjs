@@ -206,3 +206,10 @@ console.log('suikast planı tamam');
   const s = mk(), p = E.P(s, s.cur); s.stage = 'land'; s.land = { k: 'buy' }; p.pos = 1; p.cash = 1000; const h = s.treasury; ok(s, p.id, { a: 'yes' }); assert.equal(p.cash, 1000 - T[1].p); assert.equal(s.treasury, h + E.cut(T[1])); assert.ok(E.cut(T[1]) > 0);
   const z = mk(); elect(z, 'p0'); z.treasury = 400; const n = JSON.stringify(E.view(z, 'p1').show || []); law(z, 'steal'); assert.equal(JSON.stringify(E.view(z, 'p1').show || []), n); console.log('şehir payı tamam');
 }
+
+{ // kart sahneleri: çalan ve çalınan kartı bilir, başkası yalnızca kimin soyulduğunu
+  const s = mk(), [a, b, c] = s.players; s.shade = []; a.cards = []; b.cards = ['veto']; c.cards = [];
+  s.phase = 'night'; s.cur = null; s.queue = []; a.cards = ['hirsiz']; s.sub = {}; ok(s, a.id, { a: 'night', card: { k: 'hirsiz', to: b.id } }); for (const p of s.players.slice(1)) if (!p.dead) ok(s, p.id, { a: 'night' });
+  const n = s.last.news.find(x => x.z?.k === 'hirsiz'), V = id => E.view(s, id), m = id => E.P(V(id), id).sh?.find(x => x.z === n.z.id);
+  assert.equal(m(a.id).c, 'veto'); assert.equal(m(b.id).c, 'veto'); assert.ok(!m(c.id)); const o = E.P(V(c.id), a.id); assert.ok(!('sh' in o)); assert.ok(!JSON.stringify(V(c.id).last).includes(a.id)); console.log('kart sahneleri tamam');
+}
