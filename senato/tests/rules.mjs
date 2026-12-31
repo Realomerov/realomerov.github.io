@@ -156,7 +156,7 @@ console.log('suikast planı tamam');
 { // borçta satılacak yeri insan seçer, herkes bekler; bot ve ödenemeyen borç kendiliğinden işler
   const S = () => { const s = mk(), p = E.P(s, s.cur), q = s.players.find(z => z !== p); s.round = 5; s.tiles[39].o = q.id; s.tiles[39].l = 0; s.tiles[1].o = s.tiles[8].o = s.tiles[5].o = p.id; p.bot = false; p.pos = 37; p.cash = 20; s.stage = 'pick'; s.dice = [2, 6]; return [s, p, q]; };
   { const [s, p, q] = S(), qc = q.cash, r = E.rent(s, 39), need = r <= 20 + [1, 8, 5].reduce((a, i) => a + E.half(s, i), 0); if (need) { ok(s, p.id, { a: 'go', n: 2 }); assert.equal(p.debt.amt, r); assert.ok(E.needs(s, p.id) && !E.needs(s, q.id)); no(s, q.id, { a: 'offer', k: 'pact', to: p.id }); no(s, p.id, { a: 'end' }); no(s, p.id, { a: 'sell', i: 39 });
-    let g = 0; while (p.debt && g++ < 5) ok(s, p.id, { a: 'sell', i: [8, 5, 1].find(i => s.tiles[i].o === p.id) }); assert.ok(!p.debt && !p.dead); assert.equal(q.cash, qc + r); assert.equal(s.stage, 'act'); assert.equal(s.tiles[8].o, null); } else assert.fail('kurulum: borç ödenebilir olmalı ' + r); }
+    let g = 0; while (p.debt && g++ < 5) ok(s, p.id, { a: 'sell', i: [8, 5, 1].find(i => s.tiles[i].o === p.id) }); assert.ok(!p.debt && !p.dead); assert.equal(q.cash, qc + r - Math.round(r * .1 / 5) * 5); assert.equal(s.stage, 'act'); assert.equal(s.tiles[8].o, null); } else assert.fail('kurulum: borç ödenebilir olmalı ' + r); }
   { const [s, p] = S(); p.bot = true; ok(s, p.id, { a: 'go', n: 2 }); assert.ok(!p.debt); }
   { const [s, p] = S(); s.tiles[8].o = s.tiles[5].o = null; ok(s, p.id, { a: 'go', n: 2 }); assert.ok(!p.debt); }
   { const [s, p] = S(); ok(s, p.id, { a: 'go', n: 2 }); E.force(s); assert.ok(!p.debt && !p.dead); }
@@ -204,7 +204,7 @@ console.log('suikast planı tamam');
 
 { // bankadan alınan mülkün payı hazineye gider; herkese açık olay listesi hırsızlığı ele vermez
   const s = mk(), p = E.P(s, s.cur); s.stage = 'land'; s.land = { k: 'buy' }; p.pos = 1; p.cash = 1000; const h = s.treasury; ok(s, p.id, { a: 'yes' }); assert.equal(p.cash, 1000 - T[1].p); assert.equal(s.treasury, h + E.cut(T[1])); assert.ok(E.cut(T[1]) > 0);
-  const z = mk(); elect(z, 'p0'); z.treasury = 400; const n = JSON.stringify(E.view(z, 'p1').show || []); law(z, 'steal'); assert.equal(JSON.stringify(E.view(z, 'p1').show || []), n); console.log('şehir payı tamam');
+  const z = mk(); elect(z, 'p0'); z.treasury = 400; const G = () => JSON.stringify((E.view(z, 'p1').show || []).filter(e => e.k !== 'yasa')), n = G(); law(z, 'steal'); assert.equal(G(), n); console.log('şehir payı tamam');
 }
 
 { // kart sahneleri: çalan ve çalınan kartı bilir, başkası yalnızca kimin soyulduğunu
@@ -212,4 +212,18 @@ console.log('suikast planı tamam');
   s.phase = 'night'; s.cur = null; s.queue = []; a.cards = ['hirsiz']; s.sub = {}; ok(s, a.id, { a: 'night', card: { k: 'hirsiz', to: b.id } }); for (const p of s.players.slice(1)) if (!p.dead) ok(s, p.id, { a: 'night' });
   const n = s.last.news.find(x => x.z?.k === 'hirsiz'), V = id => E.view(s, id), m = id => E.P(V(id), id).sh?.find(x => x.z === n.z.id);
   assert.equal(m(a.id).c, 'veto'); assert.equal(m(b.id).c, 'veto'); assert.ok(!m(c.id)); const o = E.P(V(c.id), a.id); assert.ok(!('sh' in o)); assert.ok(!JSON.stringify(V(c.id).last).includes(a.id)); console.log('kart sahneleri tamam');
+}
+
+{ // hazine payı: tur gelirinin ve ödenen şehir vergisinin onda biri; herkese görünür
+  const s = mk(), p = E.P(s, s.cur), q = s.players.find(z => z !== p); s.tiles[39] = { o: q.id, l: 2 }; p.pos = 37; p.cash = q.cash = 1000; s.stage = 'pick'; s.dice = [2, 6]; const h = s.treasury, r = E.rent(s, 39), x = Math.round(r * .1 / 5) * 5; ok(s, p.id, { a: 'go', n: 2 });
+  assert.ok(x > 0); assert.equal(p.cash, 1000 - r); assert.equal(q.cash, 1000 + r - x); assert.equal(s.treasury, h + x); for (const z of s.players) assert.ok(E.view(s, z.id).show.some(e => e.k === 'pay' && e.p === q.id && e.n === x));
+  console.log('hazine payı tamam');
+}
+
+{ // anlaşma sahnesi: gizli olan yalnızca iki tarafın görüşünde; yasa ve sayım herkeste, kimin ne oy verdiği hiçbir yerde
+  const s = mk(5); s.round = 5; elect(s, 'p0'); law(s, 'keep'); const V = i => JSON.stringify([E.view(s, i).show, E.view(s, i).players.map(p => p.sh)]);
+  ok(s, 'p1', { a: 'offer', k: 'oy', to: 'p2', x: 'evet', cash: 50 }); ok(s, 'p2', { a: 'accept', id: s.offers[0].id }); for (const i of ['p1', 'p2']) assert.match(V(i), /"anlas"/); for (const i of ['p0', 'p3', 'p4']) assert.ok(!/"anlas"/.test(V(i)));
+  ok(s, 'p1', { a: 'offer', k: 'plot', to: 'p3', x: 'p4' }); ok(s, 'p3', { a: 'accept', id: s.offers[0].id }); assert.match(V('p3'), /"plot"/); for (const i of ['p0', 'p2', 'p4']) assert.ok(!/"plot"/.test(V(i)));
+  ok(s, 'p1', { a: 'offer', k: 'pact', to: 'p4' }); ok(s, 'p4', { a: 'refuse', id: s.offers[0].id }); assert.match(V('p1'), /"ret"/); for (const i of ['p0', 'p2', 'p3']) assert.ok(!/"ret"/.test(V(i)));
+  assert.match(V('p3'), /"konsul"/); assert.match(V('p3'), /"yasa"/); s.players.forEach((p, i) => ok(s, p.id, { a: 'vote', v: i > 1, x: 0 })); const e = E.view(s, 'p3').show.find(x => x.k === 'sayim'); assert.deepEqual(Object.keys(e).sort(), ['c', 'id', 'k', 'n', 'r', 'y']); console.log('pazarlık ve yasa sahneleri tamam');
 }
