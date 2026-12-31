@@ -61,6 +61,7 @@ export const R = { cash: 1000, inf: 3, win: 12, winBig: 10, safe: 4, crisis: 7, 
 export const SAY = {
   calm: ['Roma bu gece sessizdi. Bu hiç iyiye işaret değil.', 'Bekçiler hiçbir şey görmedi. Bekçilere de kimse inanmadı.', 'Herkes evindeydi. Herkes bunu üst üste iki kez söyledi.', 'Bu gece yalnızca kediler kavga etti.'],
   stab: ['Sen de mi?', 'Togalar yıkamada, senatörler yasta.', 'Cenazede en çok ağlayan, en yakınında durandı.'],
+  snitch: ['Duvarların kulağı, kulağın da fiyatı var.', 'Pusuya giden, pusuya düştü.', 'Sır iki kişilikti. Biri fazla geldi.'],
   shield: ['Bronz, bu gece altından değerliydi.', 'İki hançer, bir kalkan, sıfır tanık.', 'Hedef sabah kahvaltısını iştahla etti.'],
   fail: ['Tek başına gelen, tek başına anlatır.', 'Plan iki kişilikti. Gelen bir kişi.', 'Bıçak düştü, sesi bütün Forum duydu.'],
   snake: ['Tokalaştıktan sonra parmaklarını say.', 'Kasada yalnızca bir not vardı: “Kişisel algılama.”', 'Dostluk bitti, faizi kaldı.'],

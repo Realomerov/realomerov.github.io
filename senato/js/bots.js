@@ -58,6 +58,7 @@ export function botMove(s, p) {
   const go = p.cards.includes('hancer') && s.fx.barista !== s.round && (need(s) === 1 ? 0.6 : D.cand ? 0.95 : 0) > rnd();
   const plan = p.plot && !P(s, p.plot.x).dead && p.cards.includes('hancer') && s.fx.barista !== s.round && rnd() < 0.88; // arada sözünü tutmaz
   const dagger = plan ? p.plot.x : go && !p.plot ? D.id : null, card = dagger || rnd() < 0.3 ? null : shadeMove(s, p, F, D);
+  const W = p.plot && P(s, p.plot.w), snitch = !!W && !W.dead && !dagger && !plan && rnd() < (rep(s, W) >= rep(s, p) ? 0.6 : 0.3); if (snitch) return { a: 'night', snitch: true, steal: false };
   return { a: 'night', dagger, card, steal: pot >= 125 && rnd() < (p.goal?.k === 'kasa' && !p.claimed ? 0.6 : pot / 2200) };
 }
 function shadeMove(s, p, F, D) {

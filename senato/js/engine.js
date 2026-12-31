@@ -271,7 +271,7 @@ function doVote(s) {
   let y = 0, n = 0; const open = s.fx.acikoy === s.round, who = {};
   for (const p of s.players) {
     const v = s.sub[p.id]; if (v.v == null) { who[p.id] = null; continue; }
-    const x = Math.min(v.x, p.inf); p.inf -= x; const w = freeVotes(s, p) + x * (v.dbl && x && spend(s, p, 'cifte') ? 2 : 1);
+    const x = Math.min(v.x, p.inf); p.inf -= x; const w = freeVotes(s, p) + (s.consul === p.id ? 1 : 0) + x * (v.dbl && x && spend(s, p, 'cifte') ? 2 : 1);
     if (v.v) y += w; else n += w; who[p.id] = v.v; secret(s, `${lawText(s, s.law)}: ${p.name} ${v.v ? 'Evet' : 'Hayır'} dedi (${x} nüfuz).`);
   }
   vows(s, (p, x) => s.sub[p.id].v === (x === 'evet'));
@@ -298,11 +298,18 @@ function applyLaw(s) {
 }
 /* ---------- gece ---------- */
 function doNight(s) {
-  for (const p of alive(s)) if (p.plot && s.sub[p.id].dagger !== p.plot.x && s.sub[p.plot.w]?.dagger === p.plot.x) { tell(P(s, p.plot.w), `${p.name} sözünü tutmadı: ${P(s, p.plot.x).name} için hançer atmadı.`, 1); secret(s, `${p.name}, ${P(s, p.plot.w).name} oyuncusuna verdiği suikast sözünü tutmadı.`); }
+  for (const p of alive(s)) if (p.plot && s.sub[p.id].dagger !== p.plot.x && s.sub[p.plot.w]?.dagger === p.plot.x && !s.sub[p.id].snitch) { tell(P(s, p.plot.w), `${p.name} sözünü tutmadı: ${P(s, p.plot.x).name} için hançer atmadı.`, 1); secret(s, `${p.name}, ${P(s, p.plot.w).name} oyuncusuna verdiği suikast sözünü tutmadı.`); }
   for (const p of alive(s)) if (p.plot && s.sub[p.id].dagger === p.plot.x && s.sub[p.plot.w]?.dagger === p.plot.x) tell(p, `${P(s, p.plot.w).name} sözünü tuttu: hançerini o da attı.`, 1);
   for (const p of alive(s)) { const c = s.sub[p.id].card; if (c && spend(s, p, c.k)) s.shade.push({ ...c, by: p.id }); }
   const news = [], N = need(s), hit = {}, barred = s.fx.barista === s.round;
   for (const p of alive(s)) { const d = s.sub[p.id].dagger; if (d && !barred && spend(s, p, 'hancer')) (hit[d] ||= []).push(p); }
+  // İhbar: plandaki ortağını hedefe satar. Ortak gerçekten geldiyse pusuda yakalanır.
+  for (const p of alive(s)) if (p.plot && s.sub[p.id].snitch) {
+    const w = P(s, p.plot.w), v = P(s, p.plot.x), h = hit[v.id], k = h ? h.indexOf(w) : -1;
+    if (k < 0) { tell(p, `${w.name} hançer atmadı. İhbarın boşa gitti.`, 1); secret(s, `${p.name}, ${w.name} oyuncusunu boşuna ihbar etti.`); continue; }
+    h.splice(k, 1); if (!h.length) delete hit[v.id]; w.rep -= 2; p.cash += 150; tell(p, `${w.name} pusuya düştü: +150 altın.`, 1); tell(v, 'Sana kurulan suikast planı ihbar edildi. Kurtuldun.', 1);
+    news.push({ k: 'snitch', to: w.id, t: `Biri konuştu! ${w.name}, ${v.name} için gittiği yerde pusuya düştü: −2 itibar.` }); secret(s, `${p.name}, suikast ortağı ${w.name} oyuncusunu ${v.name} için ihbar etti.`);
+  }
   for (const id in hit) {
     const v = P(s, id), h = hit[id]; h.forEach(p => secret(s, `${p.name}, ${v.name} oyuncusuna hançer attı.`));
     if (h.length < N) { h.forEach(p => { p.rep -= 2; news.push({ k: 'fail', t: `${p.name}, ${v.name} oyuncusuna tek başına saldırdı ve yakalandı: −2 itibar.` }); }); continue; }
@@ -342,7 +349,7 @@ const okSide = (s, p, x) => { const c = [...p.cards]; return int(x.cash) && int(
 const frozen = (s, a, b) => { for (const p of [a, b]) { if (s.phase === 'turn' && s.cur === p.id && s.stage === 'pick') return `${p.name} zar attı. Takas için hamlesini bekle.`; if (s.phase === 'night' && s.sub[p.id]) return 'Gece kararından sonra takas olmaz.'; } return null; };
 // Oy sözü: seçimde bir adaya, oylamada Evet ya da Hayır. Bağlamaz, ama tutulup tutulmadığını isteyen öğrenir.
 export const voteKind = s => s.phase === 'elect' || (s.phase === 'turn' && s.round % 2 && candidates(s).length > 1) ? 'elect' : s.phase === 'vote' ? 'law' : null;
-const vowBad = (s, giver, x) => { const k = voteKind(s); if (!k) return 'Şu an yaklaşan bir oylama yok.'; if (s.sub[giver.id] && s.phase !== 'turn') return `${giver.name} oyunu verdi bile.`; if (giver.vow) return `${giver.name} oyunu birine söz verdi.`; return k === 'elect' ? candidates(s).some(c => c.id === x) ? null : 'Bu kişi aday olamaz.' : ['evet', 'hayir'].includes(x) ? null : 'Evet ya da Hayır seç.'; };
+const vowBad = (s, giver, x) => { const k = voteKind(s); if (!k) return 'Şu an yaklaşan bir oylama yok.'; if (giver.vow) return `${giver.name} oyunu birine söz verdi.`; return k === 'elect' ? candidates(s).some(c => c.id === x) ? null : 'Bu kişi aday olamaz.' : ['evet', 'hayir'].includes(x) ? null : 'Evet ya da Hayır seç.'; };
 export const vowText = (s, x) => x === 'evet' ? 'Evet oyu' : x === 'hayir' ? 'Hayır oyu' : `konsüllük için ${P(s, x).name}`;
 function vows(s, kept) { for (const p of s.players) { if (p.vow) { const w = P(s, p.vow.w), k = kept(p, p.vow.x); tell(w, k ? `${p.name} sözünü tuttu: istediğin gibi oy verdi.` : `${p.name} sözünü tutmadı: başka oy verdi.`, 1); secret(s, `${p.name}, ${w.name} oyuncusuna verdiği oy sözünü ${k ? 'tuttu' : 'tutmadı'}.`); } p.vow = null; } s.offers = s.offers.filter(o => o.k !== 'oy'); }
 const plotBad = (s, a, b, z) => !z || z.dead || z === a || z === b ? 'Bir hedef seç.' : s.fx.barista === s.round ? 'Hançer Yasağı var: bu gece suikast olmaz.' : s.phase === 'night' && (s.sub[a.id] || s.sub[b.id]) ? 'Geç kaldın, bu gecenin kararı verildi.' : null;
@@ -385,7 +392,7 @@ function deal(s, p, a) {
   } else if (o.k === 'pact') { const e = canPact(s, p, q); if (e) return e; s.pacts.push({ id: uid(), m: [q.id, p.id], pot: 0, age: 0 }); log(s, `${q.name} ile ${p.name} ortak oldu.`); [[p, q], [q, p]].forEach(([a, b]) => tell(a, `${b.name} ile ortak oldun. Birbirinize vergi yok, ortak kasanız her tur büyüyecek.`, 1)); }
   else if (o.k === 'oy') {
     const e = vowBad(s, p, o.x) || (o.cash && frozen(s, p, q)); if (e) { drop(); return e; } if (q.cash < o.cash) { drop(); return 'Karşı tarafın altını yetmiyor.'; }
-    q.cash -= o.cash; p.cash += o.cash; p.vow = { x: o.x, w: q.id }; tell(q, `${p.name} söz verdi: ${vowText(s, o.x)}. Tutarsa da tutmazsa da öğreneceksin.`, 1); log(s, `${q.name} ile ${p.name} fısıldaştı.`); secret(s, `${p.name}, ${q.name} oyuncusuna ${o.cash ? o.cash + ' altına ' : ''}oy sözü verdi: ${vowText(s, o.x)}.`);
+    q.cash -= o.cash; p.cash += o.cash; p.vow = { x: o.x, w: q.id }; if (s.phase !== 'turn') delete s.sub[p.id]; /* oyunu vermişse yeniden verir */ tell(q, `${p.name} söz verdi: ${vowText(s, o.x)}. Tutarsa da tutmazsa da öğreneceksin.`, 1); log(s, `${q.name} ile ${p.name} fısıldaştı.`); secret(s, `${p.name}, ${q.name} oyuncusuna ${o.cash ? o.cash + ' altına ' : ''}oy sözü verdi: ${vowText(s, o.x)}.`);
   }
   else if (o.k === 'plot') {
     const z = P(s, o.x), e = plotBad(s, p, q, z); if (e) { drop(); return e; }
@@ -451,6 +458,7 @@ function route(s, p, a) {
   if (s.phase === 'goal') { if (a.a !== 'goal' || !int(a.i) || !p.goalOpts[a.i]) return 'Bir ajanda seç.'; p.goal = p.goalOpts[a.i]; return null; }
   if (s.phase === 'turn') return turn(s, p, a);
   if (s.phase === 'present') return doPresent(s, p, a);
+  if (a.a === 'undo') { if (!s.sub[p.id] || !['elect', 'vote', 'night'].includes(s.phase)) return 'Geri alınacak seçim yok.'; delete s.sub[p.id]; return null; }
   if (s.sub[p.id]) return 'Seçimini yaptın, diğerleri bekleniyor.';
   const x = a.x || 0;
   if (s.phase === 'elect' && a.a === 'elect') { if (a.to && !candidates(s).some(c => c.id === a.to)) return 'Bu kişi aday olamaz.'; if (!int(x) || x > p.inf) return 'Nüfuzun yetmiyor.'; s.sub[p.id] = { to: a.to || null, x: a.to ? x : 0 }; return null; }
@@ -459,7 +467,7 @@ function route(s, p, a) {
   if (s.phase === 'night' && a.a === 'night' && !p.dead) {
     if (a.dagger) { const q = P(s, a.dagger); if (!q || q === p || q.dead) return 'Bir hedef seç.'; if (!p.cards.includes('hancer')) return 'Hançerin yok.'; if (s.fx.barista === s.round) return 'Bu gece hançer yasak.'; }
     if (a.card) { if (a.dagger) return 'Gecede bir kart oynayabilirsin.'; const e = shadeBad(s, p, a.card); if (e) return e; }
-    if (a.steal && !pactOf(s, p.id)) return 'Ortağın yok.'; s.sub[p.id] = { dagger: a.dagger || null, steal: !!a.steal, card: a.card ? { k: a.card.k, to: a.card.to, i: a.card.i } : null }; return null;
+    if (a.steal && !pactOf(s, p.id)) return 'Ortağın yok.'; if (a.snitch && (!p.plot || a.dagger || a.card)) return 'Yalnızca bir suikast planın varsa ve kart oynamıyorsan ihbar edebilirsin.'; s.sub[p.id] = { dagger: a.dagger || null, steal: !!a.steal, snitch: !!a.snitch, card: a.card ? { k: a.card.k, to: a.card.to, i: a.card.i } : null }; return null;
   }
   return 'Geç kaldın, oyun ilerledi.';
 }
