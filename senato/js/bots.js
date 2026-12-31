@@ -1,0 +1,73 @@
+// Bot aklı: eksik oyuncuyu tamamlar, kopan oyuncunun yerine geçer.
+import { T, LAWS, PROV, R } from './data.js';
+import { P, alive, owned, cities, hasProv, rent, rep, value, devCost, pactOf, mate, need, goalDone, candidates, ports } from './engine.js';
+const rnd = Math.random, pick = a => a[Math.floor(rnd() * a.length)], best = (a, f) => a.map(x => [x, f(x) + rnd()]).sort((x, y) => y[1] - x[1])[0]?.[0];
+const same = (s, id, i) => T[i].g ? cities(s, id).filter(j => T[j].g === T[i].g && j !== i).length : ports(s, id).length;
+const foes = (s, p) => alive(s).filter(q => q !== p);
+const danger = (s, p) => best(foes(s, p), q => rep(s, q) * 3 + (q.cand ? 40 : 0) - (mate(s, p.id) === q.id ? 8 : 0));
+function spot(s, p, i) {
+  const t = T[i]; if (!t.p) return { forum: 150, surgun: -40, tapinak: p.cash > 400 ? 140 : 10, arena: p.cash > 300 ? 60 : 5, E: p.cards.length < 4 ? 70 : 0, O: 15 }[t.k];
+  const o = s.tiles[i].o; if (!o) return p.cash >= t.p ? 110 + same(s, p.id, i) * 60 + (T[i].g && Object.keys(PROV).length ? 0 : 10) : 0;
+  return o === p.id ? 10 : mate(s, p.id) === o ? 5 : -rent(s, i) * (p.cash < rent(s, i) * 1.5 ? 2 : 0.8);
+}
+export function botMove(s, p) {
+  if (goalDone(s, p) && (s.phase !== 'goal')) return { a: 'claim' };
+  const F = foes(s, p), D = danger(s, p);
+  if (s.phase === 'goal') return { a: 'goal', i: rnd() < 0.5 ? 0 : 1 };
+  if (s.phase === 'turn') {
+    if (s.stage === 'roll') return { a: 'roll' };
+    if (s.stage === 'will') return { a: 'will', to: pick(F).id };
+    if (s.stage === 'pick') { const [x, y] = s.dice; return { a: 'go', n: best([x, y, x + y], n => spot(s, p, (p.pos + n) % 40) + (p.pos + n >= 40 ? 150 : 0)) }; }
+    if (s.stage === 'land') {
+      const k = s.land.k, keep = 120 + s.round * 15;
+      if (k === 'tapinak') return { a: p.cash >= 320 ? 'yes' : 'no' }; if (k === 'arena') return { a: p.cash > 300 && p.inf < 7 ? 'yes' : 'no' };
+      if (k === 'port') return s.land.buy && p.cash >= 200 ? { a: 'yes' } : rnd() < 0.5 ? { a: 'no' } : { a: 'sail', to: best([5, 15, 25, 35].filter(i => i !== p.pos), i => spot(s, p, i)) };
+      return { a: p.cash - T[p.pos].p >= (same(s, p.id, p.pos) ? 0 : keep) ? 'yes' : 'no' };
+    }
+    const dev = cities(s, p.id).filter(i => s.tiles[i].l < 2 && p.cash - devCost(s, i, p.id) > 200);
+    if (p.cards.includes('iftira') && rnd() < 0.5) return { a: 'card', k: 'iftira', to: D.id };
+    if (p.cards.includes('sabotaj') && rnd() < 0.5) { const c = F.filter(q => q.id !== mate(s, p.id) && !hasProv(s, q.id, 'G')).flatMap(q => cities(s, q.id)); if (c.length) return { a: 'card', k: 'sabotaj', i: best(c, i => rent(s, i)) }; }
+    if (p.cards.includes('hirsiz')) { const q = F.filter(q => q.cards.length); if (q.length) return { a: 'card', k: 'hirsiz', to: pick(q).id }; }
+    if (dev.length) return { a: 'dev', i: best(dev, i => (hasProv(s, p.id, T[i].g) ? 100 : 0) - devCost(s, i, p.id) / 4) };
+    if (p.cards.includes('casus') && rnd() < 0.3) return { a: 'card', k: 'casus', to: D.id };
+    return p.cash > 550 && p.inf < 8 ? { a: 'inf' } : { a: 'end' };
+  }
+  if (s.phase === 'elect') { const c = candidates(s), me = c.includes(p); return { a: 'elect', to: me && rnd() < 0.8 ? p.id : best(c, q => -rep(s, q) + (mate(s, p.id) === q.id ? 8 : 0)).id, x: me && p.goal?.k !== 'nufuz' ? Math.floor(rnd() * Math.min(4, p.inf + 1)) : 0 }; }
+  const score = l => {
+    const c = q => cities(s, q.id).filter(i => T[i].g === l.x).length, cash = [...alive(s)].sort((a, b) => b.cash - a.cash), con = s.consul === p.id;
+    let v = con ? 60 : D.id === s.consul ? -45 : -12;
+    if (l.k === 'zengin') v += cash[0] === p ? -80 : cash.at(-1) === p ? 80 : 0; if (l.k === 'evergi') v += c(p) * -50 + c(D) * 25; if (l.k === 'tesvik') v += c(p) * 45 - c(D) * 20;
+    if (l.k === 'kamu') { const m = best(alive(s), q => cities(s, q.id).length); v += m === p ? -40 : 25; } if (['surgun', 'sorgu'].includes(l.k)) v += l.x === p.id ? -90 : l.x === mate(s, p.id) ? -20 : 25;
+    if (l.k === 'barista') v += p.cand || D === p ? 60 : D.cand ? -60 : 0; if (l.k === 'denetim') v += pactOf(s, p.id) ? -40 : 25; if (l.k === 'af') v += cities(s, p.id).length > 4 ? -25 : 25; if (l.k === 'senlik') v += con ? 25 : -25; return v;
+  };
+  if (s.phase === 'present') {
+    if (s.prevLoot?.n && s.prevLoot.p !== p.id && !P(s, s.prevLoot.p).dead && rnd() < 0.7) return { a: 'expose' };
+    const mk = k => ({ k, x: LAWS[k].t === 'player' ? D.id : LAWS[k].t === 'prov' ? best(Object.keys(PROV), g => score({ k, x: g })) : null }), l = best(s.lawOpts.map(mk), score);
+    return { a: 'law', ...l, t: s.treasury >= 100 ? (rnd() < 0.45 ? 'steal' : rnd() < 0.6 ? 'share' : 'keep') : 'keep' };
+  }
+  if (s.phase === 'vote') { const v = score(s.law) + rnd() * 24 - 12, m = Math.abs(v), x = Math.min(p.inf, p.goal?.k === 'nufuz' && !p.claimed ? 0 : m > 80 ? 3 : m > 50 ? 2 : m > 25 ? 1 : 0); return { a: 'vote', v: m < 6 ? null : v > 0, x, dbl: x > 1 && m >= 6 && p.cards.includes('cifte') }; }
+  if (s.phase === 'result') return { a: 'ok', veto: s.out.pass && !s.out.veto && p.cards.includes('veto') && score(s.law) < -40 };
+  const pot = pactOf(s, p.id)?.pot || 0;
+  const go = p.cards.includes('hancer') && s.fx.barista !== s.round && (D.cand ? 0.85 : need(s) === 1 ? 0.6 : rep(s, D) >= 14 ? 0.3 : p.goal?.k === 'hancer' && !p.claimed ? 0.2 : 0.05) > rnd();
+  return { a: 'night', dagger: go ? D.id : null, steal: pot >= 125 && rnd() < (p.goal?.k === 'kasa' && !p.claimed ? 0.6 : pot / 2200) };
+}
+export function botDeal(s, p) {
+  if (p.dead || ['lobby', 'goal', 'end'].includes(s.phase)) return null;
+  const o = s.offers.find(x => x.to === p.id);
+  if (o) {
+    const q = P(s, o.from);
+    if (o.k === 'pact') return { a: !pactOf(s, p.id) && !pactOf(s, q.id) && p.traitor < s.round && q.traitor < s.round && rep(s, q) < 15 ? 'accept' : 'refuse', id: o.id };
+    if (o.k === 'split') return { a: rnd() < 0.6 ? 'accept' : 'refuse', id: o.id };
+    const w = (x, get) => x.cash + x.inf * 130 + x.cards.length * 110 + x.tiles.reduce((a, i) => a + value(s, i) * (get ? 1.1 + same(s, p.id, i) * 0.45 : 1.5 + same(s, p.id, i) * 0.4) + 60, 0);
+    // Karşı tarafa eyalet tamamlatmak pahalıdır.
+    const gift = o.get.tiles.filter(i => same(s, q.id, i) >= 2 && T[i].g).length * 350;
+    const ok = o.get.cash <= p.cash && o.get.inf <= p.inf && o.get.tiles.every(i => s.tiles[i].o === p.id);
+    return { a: ok && w(o.give, true) >= w(o.get, false) + gift ? 'accept' : 'refuse', id: o.id };
+  }
+  if (s.phase !== 'turn' || s.offers.some(x => x.from === p.id)) return null;
+  if (!pactOf(s, p.id) && p.traitor < s.round && rnd() < 0.15) { const c = foes(s, p).filter(q => !pactOf(s, q.id) && q.traitor < s.round); if (c.length) return { a: 'offer', k: 'pact', to: best(c, q => -rep(s, q)).id }; }
+  if (rnd() < 0.2) { // Eyaletini büyütecek şehre teklif
+    const c = foes(s, p).flatMap(q => cities(s, q.id)).filter(i => same(s, p.id, i)); if (c.length) { const i = pick(c), pay = Math.round(value(s, i) * (1.5 + rnd() * 0.6) / 10) * 10 + 60; if (p.cash > pay + 80) return { a: 'offer', k: 'trade', to: s.tiles[i].o, give: { cash: pay }, get: { tiles: [i] } }; }
+  }
+  return null;
+}
