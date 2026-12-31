@@ -66,7 +66,7 @@ export const MINDS = {
   temkinli: { n: 'Temkinli', d: 'Kavgadan uzak durur, geç ortaya çıkar.', soz: 0.95, kasa: 0.4, cal: 0.2, ihbar: 0.4, plan: 0.3, oy: 1, kin: 15, hirs: 0.5 },
 };
 export const COLORS = ['#f0604f', '#45bff0', '#cfe05a', '#f1ebe2', '#ff8fc7', '#b592ff', '#ffa53a'];
-export const R = { cash: 1000, inf: 3, win: 12, winBig: 10, safe: 4, crisis: 7, trib: 40, tribMax: 350, hp: 3, stab: 2, rent: 0.4, hand: 4, goal: 3, max: 7, min: 3 };
+export const R = { cash: 1000, inf: 3, win: 12, winBig: 10, safe: 4, crisis: 7, trib: 40, tribMax: 350, cut: 0.2, hp: 3, stab: 2, rent: 0.4, hand: 4, goal: 3, max: 7, min: 3 };
 // Gece haberlerinin ağzı
 export const SAY = {
   calm: ['Roma bu gece sessizdi. Bu hiç iyiye işaret değil.', 'Bekçiler hiçbir şey görmedi. Bekçilere de kimse inanmadı.', 'Herkes evindeydi. Herkes bunu üst üste iki kez söyledi.', 'Bu gece yalnızca kediler kavga etti.'],

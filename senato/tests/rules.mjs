@@ -201,3 +201,8 @@ console.log('suikast planı tamam');
   const s = mk(); elect(s, 'p0'); T.map((t, i) => i).filter(i => T[i].g).slice(0, 3).forEach(i => { s.tiles[i].o = 'p1'; }); const i = E.kamuCity(s, 'p1'); s.lawOpts = ['kamu', 'af']; ok(s, 'p0', { a: 'law', k: 'kamu', x: null, t: 'keep' }); s.players.forEach(p => ok(s, p.id, { a: 'vote', v: true, x: 0 })); s.players.forEach(p => ok(s, p.id, { a: 'ok' }));
   assert.equal(s.tiles[i].o, null); s.players.forEach(p => assert.ok(p.priv.some(x => x.t.startsWith('Kamulaştırma: ') && x.t.includes(T[i].n)))); console.log('kamulaştırma tamam');
 }
+
+{ // bankadan alınan mülkün payı hazineye gider; herkese açık olay listesi hırsızlığı ele vermez
+  const s = mk(), p = E.P(s, s.cur); s.stage = 'land'; s.land = { k: 'buy' }; p.pos = 1; p.cash = 1000; const h = s.treasury; ok(s, p.id, { a: 'yes' }); assert.equal(p.cash, 1000 - T[1].p); assert.equal(s.treasury, h + E.cut(T[1])); assert.ok(E.cut(T[1]) > 0);
+  const z = mk(); elect(z, 'p0'); z.treasury = 400; const n = JSON.stringify(E.view(z, 'p1').show || []); law(z, 'steal'); assert.equal(JSON.stringify(E.view(z, 'p1').show || []), n); console.log('şehir payı tamam');
+}

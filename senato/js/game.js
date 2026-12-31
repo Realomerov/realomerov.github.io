@@ -67,12 +67,18 @@ export function finishNow() {
 }
 export const skip = () => { if (G.ses?.host && S && S.players.filter(p => !p.bot).length < 2) botAt = 0; };
 // Kararı yalnızca botlar verecekse yeni konsülün adı ve oylama sonucu bir süre ekranda kalır.
+let lookAt = 0;
+// Tek insan varken botlar, sahne bitene ve gece haberi kapanana kadar bekler (en çok 25 sn). Kalabalık masada kimse kimseyi bekletmez, yalnızca kısa bir ara verilir.
+function looking(now) { if (!G.look?.() || S.players.filter(p => !p.bot).length > 1) { lookAt = 0; return false; } lookAt ||= now; return now - lookAt < 25000; }
+let shown = ''; const SHOW = { harac: 5200, dagit: 2600, vergi: 2900 };
+function showTime(now) { const x = S.show?.at(-1); if (!x || x.id === shown) return; shown = x.id; if (S.players.filter(p => !p.bot).length > 1) botAt = Math.max(botAt, now + (SHOW[x.k] || 0) * PACE[pace()]); }
 let paused = '';
 function pause(now) { if (!['present', 'result'].includes(S.phase)) return false; const k = [S.epoch, S.round, S.phase].join(); if (k === paused) return false; paused = k; if (S.players.some(p => !p.bot && E.needs(S, p.id))) return false; botAt = Math.max(botAt, now + 2600 * PACE[pace()]); return true; }
 function hostBeat(now) {
   let ch = false;
   for (const p of S.players) if (!p.bot && p.id !== G.ses.id) { const on = now - (seenAt[p.id] || startAt) < 17000; if (p.online !== on) { p.online = on; ch = true; } }
   if (S.deadline && now > S.deadline && S.players.some(p => !p.bot && E.needs(S, p.id))) { E.force(S); if (S.deadline && now > S.deadline) S.deadline = now + S.cfg.timer * 1000; ch = true; }
+  else if (looking(now)) { /* sahne ya da gece haberi bitsin */ }
   else if (pause(now)) { /* yeni konsül ya da sonuç okunsun */ }
   else if (now > botAt && !['lobby', 'end'].includes(S.phase)) {
     const bots = S.players.filter(p => p.bot);
@@ -82,7 +88,7 @@ function hostBeat(now) {
     const d = bots.find(p => S.offers.some(o => o.to === p.id)) || (dealRound !== k && bots.length ? bots[Math.floor(Math.random() * bots.length)] : null); dealRound = k;
     const m = d && botDeal(S, d); if (m && !E.act(S, d.id, m)) ch = true;
     else if (b) { const turn = S.phase === 'turn', mv = botMove(S, b), e = E.act(S, b.id, mv); if (e) E.act(S, b.id, E.plain(S, b)); ch = true; botAt = now + (turn ? (STEP[mv.a] || 1100) * PACE[pace()] : S.hush ? 1050 : 350); }
-    hold(now);
+    hold(now); showTime(now);
   }
   if (ch) commit(); else if (now - lastHb > 5000) { lastHb = now; hb(); }
 }
