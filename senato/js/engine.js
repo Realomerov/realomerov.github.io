@@ -1,5 +1,5 @@
 // Saf oyun motoru: DOM ve ağ bilmez. Asıl durumu yalnızca masayı kuran telefon değiştirir.
-import { T, PROV, CARDS, LAWS, GOALS, COLORS, R, SAY } from './data.js';
+import { MINDS, T, PROV, CARDS, LAWS, GOALS, COLORS, R, SAY } from './data.js';
 const rnd = n => Math.floor(Math.random() * n), pick = a => a[rnd(a.length)];
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const r5 = x => Math.round(x / 5) * 5, int = x => Number.isInteger(x) && x >= 0;
@@ -14,16 +14,18 @@ export const ports = (s, id) => owned(s, id).filter(i => T[i].k === 'port');
 export const hasProv = (s, id, g) => !!id && T.every((t, i) => t.g !== g || s.tiles[i]?.o === id);
 export const provs = (s, id) => Object.keys(PROV).filter(g => hasProv(s, id, g));
 export const value = (s, i) => T[i].p + s.tiles[i].l * T[i].p / 2;
+// Yalnızca üstünde durduğun ve bu tur almadığın kendi şehrin gelişir.
+export const canDev = (s, p) => T[p.pos]?.k === 'city' && s.tiles[p.pos]?.o === p.id && s.tiles[p.pos].l < 2 && s.fresh !== p.pos;
 export const devCost = (s, i, id) => r5(T[i].p / (hasProv(s, id, 'H') ? 4 : 2));
 export const dark = (s, i) => (s.tiles[i].dark || 0) >= s.round;
-export const income = (s, i) => dark(s, i) ? 0 : r5(T[i].p * 0.1 * (1 + s.tiles[i].l));
+export const income = (s, i) => dark(s, i) ? 0 : r5(T[i].p * 0.15 * (1 + s.tiles[i].l));
 export function rent(s, i) {
   const t = s.tiles[i];
   if (!t.o || dark(s, i) || (s.fx.af || 0) === s.round) return 0;
   if (T[i].k === 'port') return r5(50 * ports(s, t.o).length);
   return r5(T[i].p * R.rent * (1 + t.l) * (hasProv(s, t.o, T[i].g) ? 2 : 1) * ((s.fx.boost?.[T[i].g] || 0) >= s.round ? 2 : 1));
 }
-export const rep = (s, p) => p.rep + owned(s, p.id).reduce((a, i) => a + (s.tiles[i].l > 1 ? 2 : 1), 0) + 3 * provs(s, p.id).length;
+export const rep = (s, p) => p.rep + owned(s, p.id).reduce((a, i) => a + 1 + s.tiles[i].l, 0) + 3 * provs(s, p.id).length;
 export const net = (s, p) => p.cash + owned(s, p.id).reduce((a, i) => a + value(s, i), 0);
 export const pactOf = (s, id) => s.pacts.find(x => x.m.includes(id));
 export const mate = (s, id) => { const x = pactOf(s, id); return x ? x.m.find(m => m !== id) : null; };
@@ -113,6 +115,7 @@ function start(s) {
   for (const p of s.players) {
     draw(s, p, 2); p.goalOpts = [g.pop(), g.pop()].map(k => k === 'dusman' ? { k, x: pick(s.players.filter(q => q !== p)).id } : { k });
   }
+  const ks = []; for (const p of s.players) if (p.ai) { if (!ks.length) ks.push(...shuffle(Object.keys(MINDS))); p.mind = ks.pop(); }
   phase(s, 'goal'); log(s, 'Oyun başladı. Kartlar dağıtıldı.');
 }
 function startRound(s) {
@@ -135,7 +138,7 @@ function startRound(s) {
   phase(s, 'turn'); nextTurn(s);
 }
 function nextTurn(s) {
-  s.dice = null; s.land = null;
+  s.dice = null; s.land = null; s.fresh = -1;
   while (s.queue.length && P(s, s.queue[0]).dead) s.queue.shift();
   if (alive(s).length < 2) return finish(s);
   if (!s.queue.length) { s.cur = null; return s.round % 2 && candidates(s).length > 1 ? phase(s, 'elect') : s.round % 2 ? setConsul(s, candidates(s)[0].id) : present(s); }
@@ -196,7 +199,7 @@ function turn(s, p, a) {
     if (a.a === 'no') { afterLand(s); return null; }
     if (a.a === 'sail' && L.k === 'port') { if (!int(a.to) || T[a.to]?.k !== 'port' || a.to === p.pos) return 'Başka bir liman seç.'; p.pos = a.to; log(s, `${p.name} gemiyle ${T[a.to].n} karesine geçti.`); land(s, true); return null; }
     if (a.a !== 'yes') return 'Bir seçim yap.';
-    if (L.k === 'buy' || (L.k === 'port' && L.buy)) { if (s.tiles[p.pos].o) return 'Bu mülk artık satılık değil.'; if (p.cash < t.p) return 'Altının yetmiyor.'; p.cash -= t.p; s.tiles[p.pos] = { o: p.id, l: 0 }; log(s, `${p.name}, ${t.n} mülkünü aldı.`); s.flash = { id: uid(), k: 'buy', p: p.id, i: p.pos }; }
+    if (L.k === 'buy' || (L.k === 'port' && L.buy)) { if (s.tiles[p.pos].o) return 'Bu mülk artık satılık değil.'; if (p.cash < t.p) return 'Altının yetmiyor.'; p.cash -= t.p; s.tiles[p.pos] = { o: p.id, l: 0 }; s.fresh = p.pos; log(s, `${p.name}, ${t.n} mülkünü aldı.`); s.flash = { id: uid(), k: 'buy', p: p.id, i: p.pos }; }
     else if (L.k === 'tapinak') { if (p.cash < 200) return 'Altının yetmiyor.'; p.cash -= 200; s.treasury += 200; p.rep += 2; log(s, `${p.name} Tapınak’a bağış yaptı: +2 itibar.`); }
     else if (L.k === 'arena') { if (p.cash < 100) return 'Altının yetmiyor.'; p.cash -= 100; s.treasury += 100; p.inf += 2; log(s, `${p.name} Arena’da oyun düzenledi.`); }
     else return 'Bir seçim yap.';
@@ -204,7 +207,7 @@ function turn(s, p, a) {
   }
   // Tek ek hamle
   if (a.a === 'dev') {
-    const t = s.tiles[a.i]; if (T[a.i]?.k !== 'city' || t.o !== p.id) return 'Kendi şehrini seç.'; if (t.l >= 2) return 'Bu şehir en üst seviyede.';
+    const t = s.tiles[a.i]; if (T[a.i]?.k !== 'city' || t.o !== p.id) return 'Kendi şehrini seç.'; if (t.l >= 2) return 'Bu şehir en üst seviyede.'; if (!canDev(s, p) || a.i !== p.pos) return 'Bir şehri ancak üstüne geldiğinde geliştirebilirsin.';
     const c = devCost(s, a.i, p.id), x = a.pot && pactOf(s, p.id); if (a.pot && !x) return 'Ortağın yok.';
     if (x) { if (x.pot < c) return 'Ortak kasa yetmiyor.'; x.pot -= c; const q = P(s, mate(s, p.id)); log(s, `${p.name}, ${T[a.i].n} şehrini ortak kasayla geliştirdi.`); tell(q, `${p.name}, ortak kasadan ${c} altın alıp ${T[a.i].n} şehrini geliştirdi.`, 1); }
     else { if (p.cash < c) return 'Altının yetmiyor.'; p.cash -= c; log(s, `${p.name}, ${T[a.i].n} şehrini geliştirdi.`); } t.l++;
@@ -259,7 +262,7 @@ function doPresent(s, p, a) {
   if (a.a === 'wait' && p.bot && s.hush) { s.hush.n++; return null; }
   if (a.a === 'expose') {
     const L = s.prevLoot; if (!L?.n || L.p === p.id || P(s, L.p).dead) return 'Defterde bir şey yok.'; const q = P(s, L.p);
-    s.offers = s.offers.filter(o => o.note !== 'sus'); if (!q.dead) { charge(s, q, L.n, 'hazine'); q.rep -= 2; } p.rep++; log(s, `İfşa! ${q.name} konsülken hazineden ${L.n} altın çalmış. 2 itibar kaybetti, ifşa eden 1 itibar kazandı.`); s.players.forEach(z => tell(z, z === q ? `Yakalandın! Konsül hırsızlığını ifşa etti. ${L.n} altını geri ödedin, 2 itibar kaybettin.` : `İfşa! ${q.name} konsülken ${L.n} altın çalmış: −2 itibar.`, z === q ? 1 : 2)); s.flash = { id: uid(), k: 'expose', p: q.id, r: L.n }; s.prevLoot = null; return null;
+    q.grudge = p.id; s.offers = s.offers.filter(o => o.note !== 'sus'); if (!q.dead) { charge(s, q, L.n, 'hazine'); q.rep -= 2; } p.rep++; log(s, `İfşa! ${q.name} konsülken hazineden ${L.n} altın çalmış. 2 itibar kaybetti, ifşa eden 1 itibar kazandı.`); s.players.forEach(z => tell(z, z === q ? `Yakalandın! Konsül hırsızlığını ifşa etti. ${L.n} altını geri ödedin, 2 itibar kaybettin.` : `İfşa! ${q.name} konsülken ${L.n} altın çalmış: −2 itibar.`, z === q ? 1 : 2)); s.flash = { id: uid(), k: 'expose', p: q.id, r: L.n }; s.prevLoot = null; return null;
   }
   if (a.a !== 'law' || !s.lawOpts.includes(a.k)) return 'Bir yasa seç.';
   const L = LAWS[a.k]; if (L.t === 'prov' && !PROV[a.x]) return 'Bir eyalet seç.'; if (L.t === 'player' && (!P(s, a.x) || P(s, a.x).dead)) return 'Bir oyuncu seç.';
@@ -311,12 +314,12 @@ function doNight(s) {
   for (const p of alive(s)) if (p.plot && s.sub[p.id].snitch) {
     const w = P(s, p.plot.w), v = P(s, p.plot.x), h = hit[v.id], k = h ? h.indexOf(w) : -1;
     if (k < 0) { tell(p, `${w.name}, ${v.name} için hançer atmadı. İhbarın boşa gitti: −1 nüfuz.`, 1); p.inf = Math.max(0, p.inf - 1); secret(s, `${p.name}, ${w.name} oyuncusunu boşuna ihbar etti.`); continue; }
-    h.splice(k, 1); if (!h.length) delete hit[v.id]; w.rep -= 2; p.cash += 100; tell(p, `${w.name} pusuya düştü: +100 altın.`, 1); tell(v, 'Sana kurulan suikast planı ihbar edildi. Kurtuldun.', 1);
+    w.grudge = p.id; h.splice(k, 1); if (!h.length) delete hit[v.id]; w.rep -= 2; p.cash += 100; tell(p, `${w.name} pusuya düştü: +100 altın.`, 1); tell(v, 'Sana kurulan suikast planı ihbar edildi. Kurtuldun.', 1);
     news.push({ k: 'snitch', to: w.id, t: `Biri konuştu! ${w.name}, ${v.name} için gittiği yerde pusuya düştü: −2 itibar.` }); secret(s, `${p.name}, suikast ortağı ${w.name} oyuncusunu ${v.name} için ihbar etti.`);
   }
   for (const id in hit) {
     const v = P(s, id), h = hit[id]; h.forEach(p => secret(s, `${p.name}, ${v.name} oyuncusuna hançer attı.`));
-    if (h.length < N) { h.forEach(p => { p.rep -= 2; news.push({ k: 'fail', t: `${p.name}, ${v.name} oyuncusuna tek başına saldırdı ve yakalandı: −2 itibar.` }); }); continue; }
+    if (h.length < N) { h.forEach(p => { v.grudge = p.id; p.rep -= 2; news.push({ k: 'fail', t: `${p.name}, ${v.name} oyuncusuna tek başına saldırdı ve yakalandı: −2 itibar.` }); }); continue; }
     const hits = h.length - (spend(s, v, 'kalkan') ? 1 : 0); if (hits < N) { news.push({ k: 'shield', t: `${v.name} suikasttan kalkanıyla kurtuldu. Saldıranlar karanlıkta kaçtı.` }); continue; }
     const three = hits > 2, was = v.hp, again = v.hp - (three ? 2 : 1) <= 0 && s.round > R.safe; v.hp = Math.max(again ? 0 : 1, v.hp - (three ? 2 : 1)); const lost = was - v.hp; v.rep -= three ? 6 : 4; if (!s.stabbed.includes(id)) s.stabbed.push(id); h.forEach(p => { p.inf += 2; p.st.stab++; tell(p, `${v.name} suikastı başarılı: +2 nüfuz. Kimse senden bilmiyor.`); });
     if (again) { v.fell = true; news.push({ k: 'stab', to: id, t: `${v.name} hançerlendi, son kalbini kaybetti ve öldü! ${h.length} hançer, fail meçhul.` }); continue; }
@@ -328,7 +331,7 @@ function doNight(s) {
     s.pacts = s.pacts.filter(y => y !== x); th.forEach(id => P(s, id).traitor = s.round + 2);
     const [a, b] = x.m.map(id => P(s, id));
     if (th.length === 2) news.push({ k: 'burn', t: `${a.name} ve ${b.name} aynı gece birbirini satmaya kalktı. ${x.pot} altınlık ortak kasa yandı.` });
-    else { const h = P(s, th[0]), v = h === a ? b : a; h.cash += x.pot; if (x.pot >= 100) h.st.loot++; news.push({ k: 'snake', to: v.id, t: `${h.name}, ortağı ${v.name} oyuncusunu sattı ve ${x.pot} altınlık kasayı kaçırdı.` }); }
+    else { const h = P(s, th[0]), v = h === a ? b : a; v.grudge = h.id; h.cash += x.pot; if (x.pot >= 100) h.st.loot++; news.push({ k: 'snake', to: v.id, t: `${h.name}, ortağı ${v.name} oyuncusunu sattı ve ${x.pot} altınlık kasayı kaçırdı.` }); }
   }
   for (const v of alive(s)) if (v.fell) { s.deck = shuffle([...s.deck, ...v.cards]); v.cards = []; kill(s, v, true); }
   doShade(s, news);
@@ -346,7 +349,7 @@ function doNight(s) {
 }
 function finish(s, w) {
   w ||= alive(s)[0] || [...s.players].sort((a, b) => b.dead - a.dead || rep(s, b) - rep(s, a))[0]; const rest = s.players.filter(p => p !== w).sort((a, b) => (a.dead || 99) === (b.dead || 99) ? rep(s, b) - rep(s, a) : (b.dead || 99) - (a.dead || 99));
-  s.result = { rows: [w, ...rest].map(p => ({ id: p.id, rep: rep(s, p), cash: p.cash, dead: p.dead, goal: p.goal, claimed: p.claimed })), how: w.cand && rep(s, w) >= winAt(s) ? 'itibar' : 'son', hist: s.hist };
+  s.result = { rows: [w, ...rest].map(p => ({ id: p.id, rep: rep(s, p), cash: p.cash, dead: p.dead, goal: p.goal, claimed: p.claimed, mind: p.mind })), how: w.cand && rep(s, w) >= winAt(s) ? 'itibar' : 'son', hist: s.hist };
   s.offers = []; s.cur = null; phase(s, 'end');
 }
 /* ---------- pazarlık ---------- */
@@ -421,7 +424,7 @@ export function act(s, id, a) {
   catch (x) { console.error(x); for (const k in s) delete s[k]; Object.assign(s, JSON.parse(old)); return 'Bu hamle yapılamadı.'; }
 }
 // Eski sürümle başlamış kaydı yeni kurallara uydurur ve takılı kaldıysa yürütür.
-export function revive(s) { const d = newGame(s.hostPid); for (const k in d) if (s[k] === undefined) s[k] = d[k]; s.deck = s.deck.filter(c => CARDS[c]); s.players.forEach(p => { p.cards = p.cards.filter(c => CARDS[c]); p.hp ??= p.wound ? R.hp - 1 : R.hp; }); advance(s); return s; }
+export function revive(s) { const d = newGame(s.hostPid); for (const k in d) if (s[k] === undefined) s[k] = d[k]; s.deck = s.deck.filter(c => CARDS[c]); s.players.forEach(p => { p.cards = p.cards.filter(c => CARDS[c]); if (p.ai && s.phase !== 'lobby') p.mind ??= pick(Object.keys(MINDS)); p.hp ??= p.wound ? R.hp - 1 : R.hp; }); advance(s); return s; }
 function advance(s) {
   for (let i = 0; i < 6; i++) {
     if (!['goal', 'elect', 'vote', 'result', 'night'].includes(s.phase) || s.players.some(p => needs(s, p.id))) return;
@@ -502,7 +505,7 @@ export function view(s, id) {
   return { ...pub, me: id, left: deadline ? Math.max(0, deadline - Date.now()) : null, offers: offers.filter(o => o.from === id || o.to === id), sub: sub[id] ? { [id]: sub[id] } : {}, voted: Object.keys(sub), acks: seen?.[id] || [], stabbed,
     treasury: inn ? treasury : null, prevLoot: con && prevLoot?.n && prevLoot.p !== id && !P(s, prevLoot.p).dead ? prevLoot : null, lawOpts: inn && s.phase === 'present' ? lawOpts : [],
     players: players.map(p => {
-      const { secret, here, plot, vow, asked, held, lent, goal, goalOpts, priv, cash, inf, cards, st, shown, ...q } = p, own = p.id === id;
+      const { secret, mind, grudge, here, plot, vow, asked, held, lent, goal, goalOpts, priv, cash, inf, cards, st, shown, ...q } = p, own = p.id === id;
       q.repNow = rep(s, p); q.ready = !needs(s, p.id); if (own) q.hand = cards.length; /* el sayısı geceyi ele verirdi */ q.wealth = p.dead ? '' : level(cash);
       if (own) Object.assign(q, { here, plot, vow, asked, held, goal, goalOpts, priv, st, cash, inf, cards }); if (openCash) q.cash = cash; if (end || (s.round > 0 && shown >= s.round)) q.cards = cards; if (end) q.goal = goal;
       return q;

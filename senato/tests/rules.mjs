@@ -28,7 +28,7 @@ const rest = s => { for (const ph of ['vote', 'result', 'night']) { const r = s.
 }
 console.log('kurallar tamam');
 { // ortak kasadan geliştirme kasadan düşer, ortak haber alır, ortaksız olmaz
-  const s = mk(), c = s.cur, p = E.P(s, c), q = s.players.find(x => x !== p); s.stage = 'act'; s.tiles[1].o = c; no(s, c, { a: 'dev', i: 1, pot: true }); s.pacts.push({ id: 'x', m: [c, q.id], pot: 100, age: 2 }); const m = p.cash, d = E.devCost(s, 1, c);
+  const s = mk(), c = s.cur, p = E.P(s, c), q = s.players.find(x => x !== p); s.stage = 'act'; s.tiles[1].o = c; no(s, c, { a: "dev", i: 1 }); p.pos = 1; no(s, c, { a: 'dev', i: 1, pot: true }); s.pacts.push({ id: 'x', m: [c, q.id], pot: 100, age: 2 }); const m = p.cash, d = E.devCost(s, 1, c);
   ok(s, c, { a: 'dev', i: 1, pot: true }); assert.equal(p.cash, m); assert.equal(s.pacts[0].pot, 100 - d); assert.equal(s.tiles[1].l, 1); assert.ok(q.priv.some(z => z.b && /ortak kasadan/.test(z.t)));
 }
 console.log('ortak kasa tamam');
@@ -110,4 +110,8 @@ console.log('suikast planı tamam');
   ok(s, 'p0', { a: 'offer', k: 'plot', to: 'p1', x: 'p4' }); no(s, 'p0', { a: 'offer', k: 'plot', to: 'p2', x: 'p4' }); ok(s, 'p1', { a: 'refuse', id: s.offers[0].id }); no(s, 'p0', { a: 'offer', k: 'plot', to: 'p1', x: 'p4' }); ok(s, 'p0', { a: 'offer', k: 'plot', to: 'p2', x: 'p4' });
   s.round = 5; assert.equal(stab(ids.slice(0, 2)), 4); assert.ok(p('p4').dead); console.log('kalp tamam');
   const o = mk(); o.players.forEach(q => { delete q.hp; q.cards.push('cifte'); }); o.players[0].wound = true; E.revive(o); assert.equal(o.players[0].hp, 2); assert.equal(o.players[1].hp, 3); assert.ok(!o.players.some(q => q.cards.includes('cifte')));
+}
+{ // bot kişiliği oyun boyunca gizli, sonda açık; yeni alınan şehir aynı sırada gelişmez
+  const s = E.newGame('p0'); E.addPlayer(s, { id: 'p0', secret: 'x', name: 'A' }); ok(s, 'p0', { a: 'bots', n: 3 }); ok(s, 'p0', { a: 'start' }); assert.ok(s.players.slice(1).every(q => q.mind) && !s.players[0].mind); assert.ok(!/"mind"|"grudge"/.test(JSON.stringify(E.view(s, 'p0'))));
+  const t = mk(), p = E.P(t, t.cur); t.stage = 'land'; t.land = { k: 'buy' }; p.pos = 1; ok(t, p.id, { a: 'yes' }); if (t.cur === p.id) { no(t, p.id, { a: 'dev', i: 1 }); t.fresh = -1; ok(t, p.id, { a: 'dev', i: 1 }); assert.equal(t.tiles[1].l, 1); } console.log('kişilik tamam');
 }
