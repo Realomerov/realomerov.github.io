@@ -58,15 +58,15 @@ export const GOALS = {
 // Botların gizli kişilikleri. Oyun sonunda açıklanır.
 // soz: sözünü tutma, kasa: ortak kasayı kaçırma katsayısı, cal: hazineden çalma, ihbar, plan: suikast teklif etme, oy: oyunun fiyatı, kin: kendisine kötülük edeni hedef alma, hirs: konsüllük
 export const MINDS = {
-  sadik: { n: 'Sadık', d: 'Sözünü tutar, ortağını satmaz.', soz: 1, kasa: 0, cal: 0.1, ihbar: 0, plan: 0.7, oy: 1, kin: 10, hirs: 0.8, ret: 'Söz verirsem tutarım. O yüzden vermiyorum.' },
-  yilan: { n: 'Yılan', d: 'Her teklife gülümser, sonra satar.', soz: 0.45, kasa: 3, cal: 0.6, ihbar: 1.8, plan: 1.2, oy: 0.5, kin: 0, hirs: 1, ret: 'Dostum, inan ki çok isterdim.' },
-  kindar: { n: 'Kindar', d: 'Kendisine kötülük edeni unutmaz.', soz: 0.9, kasa: 0.7, cal: 0.35, ihbar: 0.6, plan: 1.3, oy: 1.2, kin: 60, hirs: 0.8, ret: 'Kendi hesabımı kendim görürüm.' },
-  tuccar: { n: 'Tüccar', d: 'Her şeyin bir fiyatı var.', soz: 0.9, kasa: 1.5, cal: 0.75, ihbar: 1.4, plan: 0.5, oy: 0.6, kin: 0, hirs: 0.8, ret: 'Bunda benim kârım yok.' },
-  hirsli: { n: 'Hırslı', d: 'Kürsüyü ister, öndekini indirir.', soz: 0.85, kasa: 1, cal: 0.45, ihbar: 1, plan: 1.5, oy: 1.6, kin: 10, hirs: 1.25, ret: 'Bana ne faydası var?' },
-  temkinli: { n: 'Temkinli', d: 'Kavgadan uzak durur, geç ortaya çıkar.', soz: 0.95, kasa: 0.4, cal: 0.2, ihbar: 0.4, plan: 0.3, oy: 1, kin: 15, hirs: 0.5, ret: 'Adımı bu işe karıştırma.' },
+  sadik: { n: 'Sadık', d: 'Sözünü tutar, ortağını satmaz.', soz: 1, kasa: 0, cal: 0.1, ihbar: 0, plan: 0.7, oy: 1, kin: 10, hirs: 0.8 },
+  yilan: { n: 'Yılan', d: 'Her teklife gülümser, sonra satar.', soz: 0.45, kasa: 3, cal: 0.6, ihbar: 1.8, plan: 1.2, oy: 0.5, kin: 0, hirs: 1 },
+  kindar: { n: 'Kindar', d: 'Kendisine kötülük edeni unutmaz.', soz: 0.9, kasa: 0.7, cal: 0.35, ihbar: 0.6, plan: 1.3, oy: 1.2, kin: 60, hirs: 0.8 },
+  tuccar: { n: 'Tüccar', d: 'Her şeyin bir fiyatı var.', soz: 0.9, kasa: 1.5, cal: 0.75, ihbar: 1.4, plan: 0.5, oy: 0.6, kin: 0, hirs: 0.8 },
+  hirsli: { n: 'Hırslı', d: 'Kürsüyü ister, öndekini indirir.', soz: 0.85, kasa: 1, cal: 0.45, ihbar: 1, plan: 1.5, oy: 1.6, kin: 10, hirs: 1.25 },
+  temkinli: { n: 'Temkinli', d: 'Kavgadan uzak durur, geç ortaya çıkar.', soz: 0.95, kasa: 0.4, cal: 0.2, ihbar: 0.4, plan: 0.3, oy: 1, kin: 15, hirs: 0.5 },
 };
 export const COLORS = ['#f0604f', '#45bff0', '#cfe05a', '#f1ebe2', '#ff8fc7', '#b592ff', '#ffa53a'];
-export const R = { cash: 1000, inf: 3, win: 12, winBig: 10, safe: 4, crisis: 7, trib: 50, tribMax: 350, hp: 3, stab: 2, rent: 0.4, hand: 4, goal: 3, max: 7, min: 3 };
+export const R = { cash: 1000, inf: 3, win: 12, winBig: 10, safe: 4, crisis: 7, trib: 40, tribMax: 350, hp: 3, stab: 2, rent: 0.4, hand: 4, goal: 3, max: 7, min: 3 };
 // Gece haberlerinin ağzı
 export const SAY = {
   calm: ['Roma bu gece sessizdi. Bu hiç iyiye işaret değil.', 'Bekçiler hiçbir şey görmedi. Bekçilere de kimse inanmadı.', 'Herkes evindeydi. Herkes bunu üst üste iki kez söyledi.', 'Bu gece yalnızca kediler kavga etti.'],

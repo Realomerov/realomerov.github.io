@@ -13,7 +13,7 @@ export async function host(name) { const id = rid(10), code = rid(5), secret = r
 // Tek başına: botlarla hemen başlar.
 export async function solo(name, n = 3) { const e = await host(name || 'Sen'); if (e) return e; E.act(S, G.ses.id, { a: 'bots', n }); E.act(S, G.ses.id, { a: 'start' }); commit(); }
 export async function join(code, name) { code = code.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 5) return 'Masa kodu 5 karakterdir.'; if (!name.trim()) return 'İsim yaz.'; LS.set('ad', name); await open({ code, id: rid(10), secret: rid(16), name: name.trim(), host: false }); }
-export async function resume() { const s = saved(); if (!s) return; if (s.host) { S = LS.get('masa'); if (!S || S.hostPid !== s.id) { LS.set('ses', null); return; } E.revive(S); } await open(s); }
+export async function resume() { const s = saved(); if (!s) return; if (s.host) { S = LS.get('masa'); if (!S || S.hostPid !== s.id) { LS.set('ses', null); return; } E.revive(S); if (S.deadline) S.deadline = Date.now() + S.cfg.timer * 1000; } await open(s); }
 async function open(ses) {
   close(true); G.ses = ses; G.view = null; G.lost = false; G.waiting = !ses.host; LS.set('ses', ses); startAt = lastHb = Date.now(); seenAt = {};
   if (ses.host) { G.view = E.view(S, ses.id); save(); G.on.view(); }
@@ -51,7 +51,7 @@ function spyBot(S, id, a) { const q = a.a === 'spy' && E.P(S, id)?.cards.include
 // Olay, Entrika, vergi ve satın alma görülsün diye botlar biraz bekler.
 let held = '';
 function hold(now) { const f = S.flash; if (!f || f.id === held) return; held = f.id; const k = PACE[pace()], me = [f.p, f.o].some(id => S.players.some(p => p.id === id && !p.bot));
-  botAt = Math.max(botAt, now + ({ event: 6200, E: 4000, dead: 4600 }[f.k] || 0) * Math.max(1, k), now + (({ rent: 2700, buy: 2300, expose: 3000, claim: 2600 }[f.k] || 0) + (f.k === 'rent' && me ? 900 : 0)) * k); }
+  botAt = Math.max(botAt, now + ({ event: 6200, E: me ? 4000 : 0, dead: 4600 }[f.k] || 0) * Math.max(1, k), now + (({ rent: 2700, buy: 2300, E: 1700, expose: 3000, claim: 2600 }[f.k] || 0) + (f.k === 'rent' && me ? 900 : 0)) * k); }
 // Bot hızı: masayı kuran Menü’den seçer. Her adım okunacak kadar ekranda kalsın.
 const PACE = [1.7, 1, 0.5], STEP = { roll: 1100, go: 1600, end: 700, dev: 2300, card: 2600 };
 export const pace = () => LS.get('hiz') ?? 1; export const setPace = n => { LS.set('hiz', n); botAt = 0; };
@@ -66,10 +66,14 @@ export function finishNow() {
   commit();
 }
 export const skip = () => { if (G.ses?.host && S && S.players.filter(p => !p.bot).length < 2) botAt = 0; };
+// Kararı yalnızca botlar verecekse yeni konsülün adı ve oylama sonucu bir süre ekranda kalır.
+let paused = '';
+function pause(now) { if (!['present', 'result'].includes(S.phase)) return false; const k = [S.epoch, S.round, S.phase].join(); if (k === paused) return false; paused = k; if (S.players.some(p => !p.bot && E.needs(S, p.id))) return false; botAt = Math.max(botAt, now + 2600 * PACE[pace()]); return true; }
 function hostBeat(now) {
   let ch = false;
   for (const p of S.players) if (!p.bot && p.id !== G.ses.id) { const on = now - (seenAt[p.id] || startAt) < 17000; if (p.online !== on) { p.online = on; ch = true; } }
   if (S.deadline && now > S.deadline && S.players.some(p => !p.bot && E.needs(S, p.id))) { E.force(S); if (S.deadline && now > S.deadline) S.deadline = now + S.cfg.timer * 1000; ch = true; }
+  else if (pause(now)) { /* yeni konsül ya da sonuç okunsun */ }
   else if (now > botAt && !['lobby', 'end'].includes(S.phase)) {
     const bots = S.players.filter(p => p.bot);
     // Seçimde, oylamada ve gece botlar en son karar verir: insanlar önce rahatça pazarlık eder.
@@ -114,6 +118,6 @@ export function send(a) {
 }
 // Masa sahibi kopar ve dönmezse, herhangi bir oyuncu oyunu kendi telefonuna alır.
 export function takeSeat() { if (G.taking) return; G.taking = true; best = null; net.sub('full'); setTimeout(() => { G.taking = false; if (!G.lost) return; net.unsub('full'); if (best) takeover(best); else G.on.err('Oyun kaydına ulaşılamadı, tekrar dene.'); }, 3000); }
-function takeover(full) { if (!E.P(full, G.ses.id)) return; S = E.revive(full); S.epoch++; S.hostPid = G.ses.id; if (S.deadline) S.deadline = Date.now() + 60000; const old = queue; open({ ...G.ses, host: true }).then(() => { commit(); old.forEach(x => send(x.m.a)); }); }
+function takeover(full) { if (!E.P(full, G.ses.id)) return; S = E.revive(full); S.epoch++; S.hostPid = G.ses.id; if (S.deadline) S.deadline = Date.now() + 60000; const old = queue; open({ ...G.ses, host: true }).then(() => { commit(); old.filter(x => !S.seen?.[G.ses.id]?.includes(x.i)).forEach(x => send(x.m.a)); }); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && net) { lastHb = Date.now(); net.wake(); if (!G.ses.host) hello(); lock(); } });
 let wl; async function lock() { try { wl = await navigator.wakeLock?.request('screen'); } catch { /* desteklenmiyor */ } } export { lock };
