@@ -176,3 +176,12 @@ console.log('suikast planı tamam');
   for (const [v, veto, d] of [[true, false, 2], [false, false, -1], [true, true, -1]]) { const s = mk(); elect(s, 'p0'); s.lawOpts = ['af', 'barista']; law(s, 'keep'); const c = E.P(s, 'p0'), r = c.rep, q = E.P(s, 'p1'); q.cards = veto ? ['veto'] : []; s.players.forEach(p => ok(s, p.id, { a: 'vote', v, x: 0 })); s.players.forEach(p => ok(s, p.id, { a: 'ok', veto: veto && p === q })); assert.equal(c.rep, r + d); }
   const s = mk(); s.phase = 'night'; s.sub = {}; s.cur = null; s.round = 4; s.players.forEach(p => p.cards = []); T.forEach((t, i) => { if (t.g === 'N') s.tiles[i].o = 'p1'; }); s.players.forEach(p => ok(s, p.id, { a: 'night' })); s.players.forEach(p => assert.equal(p.cards.length, p.id === 'p1' ? 1 : 0)); console.log('yasa bedeli ve kart karesi tamam');
 }
+
+{ // haracı önce hazine öder; elenen oy vermez; iki kişi kalınca tek hançer işler
+  const go = (h, r = 8) => { const s = mk(); s.phase = 'night'; s.sub = {}; s.cur = null; s.round = r; s.treasury = h; s.players.forEach(p => { p.cash = 1000; p.cards = []; }); s.players.forEach(p => ok(s, p.id, { a: 'night' })); return s; }, due = E.tribute(9);
+  { const s = go(2000), n = s.players.length; s.players.forEach(p => assert.equal(p.cash, 1000)); assert.equal(s.treasury, 2000 - due * n); assert.ok(s.log.some(l => /tamamını hazine ödedi/.test(l.t))); }
+  { const s = go(0); s.players.forEach(p => assert.equal(p.cash, 1000 - due)); assert.ok(s.log.some(l => /hazine boş/.test(l.t))); }
+  { const s = mk(), n = s.players.length, t = go(n * 30 + 3); t.players.forEach(p => assert.equal(p.cash, 1000 - due + 30)); assert.equal(t.treasury, 3); }
+  const s = mk(); elect(s, 'p0'); s.lawOpts = ['af', 'kamu']; law(s, 'keep'); const d = E.P(s, 'p1'); d.dead = 5; assert.ok(!E.needs(s, 'p1')); no(s, 'p1', { a: 'vote', v: true, x: 0 }); s.players.filter(p => p !== d).forEach(p => ok(s, p.id, { a: 'vote', v: true, x: 0 })); assert.equal(s.phase, 'result'); assert.equal(s.out.y, s.players.length); s.players.filter(p => p !== d).forEach(p => ok(s, p.id, { a: 'ok' })); assert.equal(s.phase, 'night');
+  const [a, b, ...x] = s.players.filter(p => p !== d); x.forEach(p => { p.dead = 5; }); s.fx = {}; s.round = 6; a.cards = ['hancer']; b.cards = []; const r = b.rep, h = b.hp, ar = a.rep; ok(s, a.id, { a: 'night', dagger: b.id }); ok(s, b.id, { a: 'night' }); assert.equal(b.rep, r - 4); assert.equal(b.hp, h - 1); assert.equal(a.rep, ar); console.log('hazine, elenen ve düello tamam');
+}

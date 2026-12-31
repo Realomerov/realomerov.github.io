@@ -51,6 +51,16 @@ function spyBot(S, id, a) { const q = a.a === 'spy' && E.P(S, id)?.cards.include
 // Olay, Entrika, vergi ve satın alma görülsün diye botlar biraz bekler.
 let held = '';
 function hold(now) { const f = S.flash; if (!f || f.id === held) return; held = f.id; botAt = Math.max(botAt, now + ({ event: 6200, E: 4000, rent: 2300, buy: 2000, dead: 2500 }[f.k] || 0)); }
+// Bütün insanlar elendiyse botlar kalan oyunu bir anda bitirir.
+export function finishNow() {
+  if (!G.ses?.host || !S || S.players.some(p => !p.bot && !p.dead)) return;
+  for (let i = 0; i < 30000 && S.phase !== 'end'; i++) {
+    const d = S.offers.length ? S.players.find(p => p.bot && !p.dead && S.offers.some(o => o.to === p.id)) : null, m = d && botDeal(S, d); if (m) E.act(S, d.id, m);
+    const p = S.players.find(q => E.needs(S, q.id)); if (!p) break; if (!p.bot || E.act(S, p.id, botMove(S, p))) E.act(S, p.id, E.plain(S, p));
+  }
+  S.last = null; S.flash = null; // sonuç ekranının önüne haber açılmasın
+  commit();
+}
 export const skip = () => { if (G.ses?.host && S && S.players.filter(p => !p.bot).length < 2) botAt = 0; };
 function hostBeat(now) {
   let ch = false;
