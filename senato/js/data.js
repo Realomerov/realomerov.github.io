@@ -1,12 +1,12 @@
 // Sabit oyun verileri: tahta, eyaletler, kartlar, yasalar, ajandalar.
 export const PROV = {
-  S: { n: 'Sicilya', c: '#c2571a', p: 120, pow: 'Her tur +100 altın' },
-  G: { n: 'Galya', c: '#3d7a3a', p: 160, pow: 'Şehirlerine sabotaj yapılamaz' },
-  A: { n: 'Afrika', c: '#8a6410', p: 200, pow: 'Zarı bir kez yeniden atabilirsin' },
-  H: { n: 'Hispania', c: '#a32250', p: 240, pow: 'Geliştirme yarı fiyatına' },
-  Y: { n: 'Yunanistan', c: '#0f7c80', p: 280, pow: 'Senato’da +1 bedava oy' },
-  N: { n: 'Anadolu', c: '#6b46a3', p: 320, pow: 'Her tur 2 kart çekersin' },
-  M: { n: 'Mısır', c: '#1c5d9f', p: 360, pow: 'Her tur +1 itibar' },
+  S: { n: 'Sicilya', c: '#cf8a5b', p: 120, pow: 'Her tur +100 altın' },
+  G: { n: 'Galya', c: '#86a86b', p: 160, pow: 'Şehirlerine sabotaj yapılamaz' },
+  A: { n: 'Afrika', c: '#c9ab5c', p: 200, pow: 'Zarı bir kez yeniden atabilirsin' },
+  H: { n: 'Hispania', c: '#c9748c', p: 240, pow: 'Geliştirme yarı fiyatına' },
+  Y: { n: 'Yunanistan', c: '#66aaa6', p: 280, pow: 'Senato’da +1 bedava oy' },
+  N: { n: 'Anadolu', c: '#9d86c4', p: 320, pow: 'Her tur 2 kart çekersin' },
+  M: { n: 'Mısır', c: '#6f9bc9', p: 360, pow: 'Her tur +1 itibar' },
 };
 const C = (g, n, ab) => ({ k: 'city', g, n, ab, p: PROV[g].p });
 const L = (n, ab) => ({ k: 'port', n, ab, p: 200 });
@@ -55,7 +55,7 @@ export const GOALS = {
   nufuz: { n: 'Kulis Ustası', d: 'Elinde 6 nüfuz biriktir.' },
   dusman: { n: 'Kan Davası', d: 'Şu oyuncu başarılı bir suikasta uğrasın: ' },
 };
-export const COLORS = ['#e0482f', '#2c8fe0', '#e5a51a', '#8a4fbf'];
+export const COLORS = ['#d9705f', '#5f9fd6', '#d9a94a', '#a681cf'];
 export const R = { cash: 1000, inf: 3, win: 15, safe: 4, crisis: 7, trib: 60, rent: 0.4, hand: 4, goal: 5, max: 4, min: 3 };
 // Gece haberlerinin ağzı
 export const SAY = {
