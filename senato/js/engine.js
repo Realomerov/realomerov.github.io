@@ -69,7 +69,7 @@ export function needs(s, id) {
 }
 
 /* ---------- yardımcılar ---------- */
-const log = (s, t) => { s.log.push({ r: s.round, t }); if (s.log.length > 80) s.log.shift(); };
+const log = (s, t) => { s.li = (s.li || 0) + 1; s.log.push({ r: s.round, t, i: s.li }); if (s.log.length > 80) s.log.shift(); };
 // b: 1 kişiye özel büyük haber, 2 herkesin gördüğü büyük haber
 const tell = (p, t, b) => { p.priv.push(b ? { id: uid(), t, b } : { id: uid(), t }); if (p.priv.length > 20) p.priv.shift(); };
 const tellAll = (s, t) => s.players.forEach(p => tell(p, t, 2));
@@ -112,7 +112,7 @@ function kill(s, p, stab) {
   p.dead = s.round; delete p.debt; p.inf = 0; p.cash = 0; owned(s, p.id).forEach(i => lose(s, i));
   const x = pactOf(s, p.id); if (x) { P(s, mate(s, p.id)).cash += x.pot; s.pacts = s.pacts.filter(y => y !== x); }
   s.offers = s.offers.filter(o => o.from !== p.id && o.to !== p.id && o.x !== p.id); s.players.forEach(q => { if (q.plot?.x === p.id || q.plot?.w === p.id) q.plot = null; if (q.vow?.x === p.id) q.vow = null; });
-  log(s, `${p.name} ${stab ? 'suikastta öldü' : 'iflas etti'} ve oyundan elendi.`);
+  log(s, `${p.name} ${stab ? 'suikastta öldü' : 'iflas etti'} ve oyundan elendi. Şehirleri sahipsiz kaldı.`);
   if (alive(s).length === 2 && s.players.length > 2) { const t = `${alive(s).map(q => q.name).join(' ve ')} baş başa kaldı. Artık tek hançer yeter!`; log(s, t); tellAll(s, t); }
   s.flash = { id: uid(), k: 'dead', p: p.id };
 }

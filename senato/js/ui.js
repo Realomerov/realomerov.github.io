@@ -1,6 +1,6 @@
 import { MINDS, T, PROV, CARDS, LAWS, GOALS, R } from './data.js';
 import * as E from './engine.js';
-import { skip, finishNow, G, host, solo, join, resume, close, send, saved, lastName, takeSeat, busy, lock } from './game.js';
+import { skip, finishNow, pace, setPace, G, host, solo, join, resume, close, send, saved, lastName, takeSeat, busy, lock } from './game.js';
 const $ = q => document.querySelector(q), esc = x => String(x ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const svg = (b, v = '0 0 24 24') => `<svg viewBox="${v}" aria-hidden="true">${b}</svg>`;
 /* ---------- çizimler ---------- */
@@ -98,7 +98,7 @@ function game(v) {
   showPop(); hot(); turnCard(v);
   put('#me', m.dead ? '<span>Elendin, oyunu izliyorsun.</span>' : `<span><b>${m.cash}</b> altın</span><span><b>${m.inf}</b> nüfuz</span><span><b>${m.repNow}</b>/${E.winAt(v)} itibar</span>${v.treasury != null ? `<span class="hz"><b>${v.treasury}</b> hazine</span>` : ''}`);
   fx(m);
-  put('#act', (E.goalDone(v, m) ? act({ a: 'claim' }, `Ajandan tamam: +${R.goal} itibar al`, 'y') : '') + (busy() ? '<p>Gönderiliyor…</p>' : mine ? m.debt ? '' : tip(v) : waiting(v)) + (busy() || sheet?.k === 'deals' ? '' : askCard(v, m)) + (busy() ? '' : panel(v, m, mine)) + (v.phase === 'turn' && !mine ? idle(v, m) : '') + (m.dead && !mine ? watch(v) : ''));
+  put('#act', (E.goalDone(v, m) ? act({ a: 'claim' }, `Ajandan tamam: +${R.goal} itibar al`, 'y') : '') + (busy() ? '<p>Gönderiliyor…</p>' : mine ? m.debt ? '' : tip(v) : waiting(v)) + (busy() || sheet?.k === 'deals' ? '' : askCard(v, m)) + (busy() ? '' : panel(v, m, mine)) + (v.phase === 'turn' && !mine ? idle(v, m) : v.phase === 'turn' && v.cur === v.me && v.stage === 'roll' && !busy() ? recap(v) : '') + (m.dead && !mine ? watch(v) : ''));
   { const k = v.phase + (v.phase === 'turn' ? v.cur : '') + (m.debt ? 'b' : ''); if (k !== shown) { shown = k; tapAt = Date.now() + 450; } }
   const inb = v.offers.filter(o => o.to === v.me).length;
   put('#nav', btn({ o: 'hand' }, `${NI.c}Kartlarım${m.cards.length ? `<em>${m.cards.length}</em>` : ''}`) + btn({ o: 'deals' }, `${NI.d}Pazarlık${inb ? `<em>${inb}</em>` : ''}`) + btn({ o: 'log' }, NI.l + 'Kayıt') + btn({ o: 'menu' }, NI.m + 'Menü')); autoEnd(v, m); walk();
@@ -107,10 +107,12 @@ const moving = v => v.players.some(p => pos[p.id] != null && pos[p.id] !== p.pos
 let diceKey = '', last = null, shown = '', tapAt = 0; // yeni evre açılınca hamle düğmeleri kısa bir an dokunuş almaz
 let resId = '', resAt = 0;
 // Tahtanın ortası tek soruya cevap verir: sıra kimde, ne attı?
+let logAt = null; // senin son hamlenden sonra yazılanlar: sıran gelince özetlenir
+const short = v => { const f = v.flash; if (!f || !capMsg || f.p !== v.cur || moving(v)) return ''; return { rent: () => `${f.r} altın vergi → ${esc(f.o === v.me ? 'sana' : E.P(v, f.o).name)}`, buy: () => `${T[f.i].n} alındı` }[f.k]?.() || ''; };
 function turnCard(v) {
   const c = v.phase === 'turn' && E.P(v, v.cur), mine = c && c.id === v.me, tc = $('#tc'); $('#bw').classList.toggle('mine', !!mine); $('#bw').style.setProperty('--c', c ? c.color : 'transparent');
   put('#cap', c ? `${pawn(c.color)}<b>${mine ? 'Senin sıran' : esc(c.name)}</b>` : `<span>${rich(capMsg || caption(v))}</span>`); dice(v);
-  const m = c && v.dice ? mine ? 'Senin zarın' : `${esc(c.name)} attı` : c && !mine ? 'oynuyor' : ''; put('#msg', m); tc.classList.toggle('turn', !!c);
+  const m = c && v.dice && short(v) ? `<b>${short(v)}</b>` : c && v.dice ? mine ? 'Senin zarın' : `${esc(c.name)} attı` : c && !mine ? 'oynuyor' : ''; put('#msg', m); tc.classList.toggle('turn', !!c);
   v.players.forEach(p => document.getElementById('pw-' + p.id)?.classList.toggle('on', !!c && p.id === c.id));
 }
 function dice(v) { const col = E.P(v, v.cur)?.color, h = v.phase === 'turn' && v.dice ? v.dice.map(n => die(n, col)).join('') : ''; const k = h && [v.round, v.cur, v.dice].join(); if (k && k !== diceKey) snd('dice'); diceKey = k; put('#dice', h); $('#dice').setAttribute('aria-label', h ? `Zar: ${v.dice.join(' ve ')}` : ''); }
@@ -127,7 +129,10 @@ let seenTips = mem('ipucu') || {};
 const TIPS = { goal: `Hedef itibar toplamak. Şehir al, yasa geçir, sırtını kolla. Ajandanı kimse görmez.`, roll: 'İki zar atarsın: birini, ötekini ya da toplamını oynarsın.', land: 'Şehirler itibar, gelir ve vergi getirir. Aynı renkten üçü bir eyalettir.', elect: 'Konsül yasaları sunar ve hazineyi yönetir. Çalabilir de.', vote: 'Nüfuz oyuna güç katar ama harcanır.', night: 'Tek hançer yakalanır. Önce biriyle plan kur.' };
 const tipKey = v => v.phase === 'turn' ? v.stage : v.phase;
 const tip = v => { const k = tipKey(v); if (k === 'night' && E.need(v) < 2) return '<div class="tip">İki kişi kaldınız: tek hançer yeter, kimseyle plan gerekmez.</div>'; return TIPS[k] && !seenTips[k] ? `<div class="tip">${TIPS[k]}</div>` : ''; };
-const idle = (v, m) => `<div class="idle"><h3>Son olanlar</h3>${v.log.filter(l => !/^Yeni tur başladı/.test(l.t)).slice(-2).reverse().map(l => `<p>${rich(l.t)}</p>`).join('')}</div>`;
+const idle = (v, m) => `<div class="idle"><h3>Son olanlar</h3>${v.log.filter(l => !/^Yeni tur başladı/.test(l.t)).slice(-3).reverse().map(l => `<p>${rich(l.t)}</p>`).join('')}</div>`;
+// Sıran gelince: sen beklerken olanlardan en çok 4 satır, önce seni ilgilendirenler.
+const recap = v => { const my = me().name, L = v.log.filter(l => (logAt == null ? l.r === v.round : l.i > logAt) && !/^Yeni tur|^Barbar|^Yeni konsül|^Konsül|kabul edildi|reddedildi|veto|fısıldaştı|Forum’dan|entrika kartı|Oyun başladı/.test(l.t)), own = L.filter(l => l.t.includes(my)), S = [...own, ...L.filter(l => !own.includes(l)).reverse()].slice(0, 4).sort((a, b) => a.i - b.i);
+  return S.length ? `<div class="idle"><h3>Sen beklerken</h3>${S.map(l => `<p>${rich(l.t)}</p>`).join('')}${L.length > S.length ? btn({ o: 'log' }, `Hepsi (${L.length})`, 'link') : ''}</div>` : ''; };
 function caption(v) { if (v.phase === 'present') return v.consul === v.me ? 'Kürsü senin' : `Kürsüde ${E.P(v, v.consul)?.name || ''}`; if (v.phase === 'elect') return 'Roma konsülünü seçiyor';
   const c = E.P(v, v.cur)?.name; return v.phase === 'turn' ? (v.cur === v.me ? 'Sıra sende' : `Sıra: ${c}`) : v.phase === 'night' ? 'Roma’ya gece çöktü' : v.law && v.phase !== 'present' ? LAWS[v.law.k].n : PH[v.phase]; }
 // Elenen izler. Bütün insanlar elendiyse masayı kuran sonucu beklemeden görebilir.
@@ -262,7 +267,7 @@ function sheetHtml() {
     const L = v.log.filter(l => l.r && !/ mülkünü aldı\.$|^Yeni tur başladı\.$/.test(l.t)).reverse(), own = m.priv.filter(p => p.b !== 2 && !/^Kart çektin|tur geliri/.test(p.t)).reverse();
     return ['Kayıt', `<details><summary>Yalnızca senin bildiklerin</summary>${own.map(p => `<p class="line">${rich(p.t)}</p>`).join('') || '<p>Henüz bir şey yok.</p>'}</details>${[...new Set(L.map(l => l.r))].map(r => `<div><h3>${r}. tur</h3>${L.filter(l => l.r === r).map(l => `<p class="line">${rich(l.t)}</p>`).join('')}</div>`).join('') || '<p>Henüz kayda değer bir şey olmadı.</p>'}`]; }
   if (k === 'news') return [`Acta Diurna, ${sheet.d.round}. gece`, [...sheet.d.news].sort((a, b) => (b.to === v.me) - (a.to === v.me)).map((n, i) => `<p class="news ${n.k} ${n.to === v.me ? 'you' : ''}" style="--i:${i}">${n.to === v.me ? `<b>${{ stab: 'Seni hançerlediler!', snake: 'Ortağın seni sattı!', snitch: 'Biri seni ihbar etti!' }[n.k] || 'Bu gece hedef sendin!'}</b><br>` : ''}${rich(n.t)}${n.q && !i ? `<br><span class="say">${esc(n.q)}</span>` : ''}</p>`).join('') + btn({ f: 'shut' }, 'Devam', 'b')];
-  if (k === 'menu') return ['Menü', `${solo1(v) ? '' : `<p>Masa kodu: <b>${esc(G.ses.code)}</b></p>`}${btn({ f: 'sound' }, sound ? 'Sesi kapat' : 'Sesi aç')}${btn({ o: 'rules' }, 'Nasıl oynanır?')}${btn({ f: 'zoom' }, zoom ? 'Tahtayı uzaklaştır' : 'Tahtayı yakınlaştır')}${v.me === v.hostPid ? act({ a: 'force' }, 'Beklenenleri atla') + '<p class="mut">Cevap vermeyen oyuncular adına en sade seçim yapılır.</p>' : ''}${btn({ f: sheet.sure ? (v.me === v.hostPid ? 'exit' : 'leave') : 'sure' }, sheet.sure ? 'Eminim, masadan çık' : 'Masadan çık', sheet.sure ? 'no' : '')}`];
+  if (k === 'menu') return ['Menü', `${solo1(v) ? '' : `<p>Masa kodu: <b>${esc(G.ses.code)}</b></p>`}${btn({ f: 'sound' }, sound ? 'Sesi kapat' : 'Sesi aç')}${btn({ o: 'rules' }, 'Nasıl oynanır?')}${v.me === v.hostPid && v.players.some(p => p.bot) ? `<div class="step hiz"><span>Bot hızı</span>${['Sakin', 'Normal', 'Hızlı'].map((t, i) => btn({ f: 'pace', n: i }, t, pace() === i ? 'sel' : '', `aria-pressed="${pace() === i}"`)).join('')}</div>` : ''}${btn({ f: 'zoom' }, zoom ? 'Tahtayı uzaklaştır' : 'Tahtayı yakınlaştır')}${v.me === v.hostPid ? act({ a: 'force' }, 'Beklenenleri atla') + '<p class="mut">Cevap vermeyen oyuncular adına en sade seçim yapılır.</p>' : ''}${btn({ f: sheet.sure ? (v.me === v.hostPid ? 'exit' : 'leave') : 'sure' }, sheet.sure ? 'Eminim, masadan çık' : 'Masadan çık', sheet.sure ? 'no' : '')}`];
 }
 let pkS = '', opener = null;
 function drawSheet() { if (down) { late = true; return; } const e = $('#sheet'), r = sheet && sheetHtml(); if (r && e.hidden) $('#toasts').replaceChildren(); if (!r) { const was = !e.hidden; sheet = null; e.hidden = true; $('#app').inert = false; if (was && opener) { ([...document.querySelectorAll('#app [data-a]')].find(b => b.dataset.a === opener) || $('#act'))?.focus({ preventScroll: true }); opener = null; } e._h = ''; if (pkS && key === 'game') { pkS = ''; render(); } pkS = ''; return; } const h = `<div class="sh" role="dialog" aria-modal="true" aria-labelledby="sht" tabindex="-1"><header>${sheet.from ? btn({ f: 'back' }, '‹ Geri', 'bk') : ''}<h2 id="sht" lang="${sheet.k === 'news' ? 'la' : 'tr'}">${r[0]}</h2>${btn({ f: 'shut' }, 'Kapat')}</header>${r[1]}</div>`; if (e._h !== h) { const y = e.firstChild?.scrollTop, same = e._k === sheet.k && !e.hidden; if (e.hidden) opener = document.activeElement?.dataset?.a || null; if (same) refill(e, () => { e.innerHTML = h; }); else e.innerHTML = h; e._h = h; e._k = sheet.k; if (same) e.firstChild.scrollTop = y || 0; } { const was = e.hidden || !e.contains(document.activeElement); e.hidden = false; if (was) e.firstChild.focus({ preventScroll: true }); } e.classList.toggle('peek', ['player', 'tile'].includes(sheet.k)); $('#app').inert = true; if (key === 'game' && pkS !== sheet.k + (sheet.id || sheet.i || '')) { pkS = sheet.k + (sheet.id || sheet.i || ''); render(); } }
@@ -279,7 +284,7 @@ G.on.view = () => {
     const k = [v.phase, v.round, v.cur, v.stage].join(); if (k !== stamp) { if (stamp.split(',')[0] !== v.phase) { capMsg = ''; mapOpen = false; const n = news.length; news = news.filter((x, i) => x.b === 1 && !(i === 0 && Date.now() - newsAt > 2500) && !/söz verdi:|^Anlaştınız|: (Evet|Hayır|çekimser) \(\d+ nüfuz\)\.$/.test(x.t)); if (n) showNews(); if (v.phase === 'result') snd('vote'); } stamp = k; U = {}; plotK = ''; $('#act') && ($('#act').scrollTop = 0); }
     { const q = me()?.plot, t = v.phase === 'night' && q ? q.w + q.x : ''; if (t && t !== plotK && me().cards.includes('hancer')) { U.nk = 'hancer'; U.dg = q.x; U.sn = false; U.alt = false; } plotK = t; } // plan gece de kurulsa hançer hazır gelir
     leftAt = v.left != null ? Date.now() + v.left : 0; const first = seenIds.g !== G.ses.code + v.me; if (first) seenIds = { g: G.ses.code + v.me, p: new Set(me()?.priv?.map(p => p.id)), l: v.last?.id, f: v.flash?.id, o: new Set(v.offers.filter(o => o.note !== 'sus').map(o => o.id)) };
-    if (v.flash && v.flash.id !== seenIds.f) { seenIds.f = v.flash.id; capMsg = flash(v); if (['E', 'event'].includes(v.flash.k)) { hidePop(); pop = { ...v.flash, card: me()?.cards.at(-1) }; capMsg = ''; } clearTimeout(capT); capT = setTimeout(() => { capMsg = ''; render(); }, 4500); }
+    if (v.flash && v.flash.id !== seenIds.f) { seenIds.f = v.flash.id; capMsg = flash(v); if (['E', 'event'].includes(v.flash.k) || (v.flash.k === 'dead' && v.phase === 'turn' && v.last?.id === seenIds.l)) { hidePop(); pop = { ...v.flash, card: me()?.cards.at(-1) }; capMsg = ''; } clearTimeout(capT); capT = setTimeout(() => { capMsg = ''; render(); }, 4500); }
     { let n = (me()?.priv || []).filter(p => !seenIds.p.has(p.id)); n.forEach(p => seenIds.p.add(p.id));
       // Aynı haber bir kez: ortada dönen kart ya da aşağıdaki "Teklifi değiştir" kutusu zaten söylüyorsa şerit çıkmaz.
       if (pop && !pop.on && pop.p === v.me) { const i = pop.k === 'E' ? n.findLastIndex(p => p.t.startsWith('Kart çektin: ')) : n.findIndex(p => p.t.includes(pop.t) || pop.t.includes(p.t)); if (i >= 0) n = n.filter((_, j) => j !== i); }
@@ -289,20 +294,37 @@ G.on.view = () => {
     for (const o of v.offers) if (!seenIds.o.has(o.id)) { seenIds.o.add(o.id); if (o.to === v.me && o.note === 'sus') { sheet = { k: 'sus', id: o.id, from: ['news', 'sus'].includes(sheet?.k) ? null : sheet }; navigator.vibrate?.([60, 60, 60]); } else if (o.to === v.me) { toast(`${E.P(v, o.from).name} sana teklif yaptı.`); navigator.vibrate?.(60); } }
     if (v.last && v.last.id !== seenIds.l) { seenIds.l = v.last.id; if (v.phase !== 'lobby') sheet = { k: 'news', d: v.last }; if (v.last.news.some(n => n.to === v.me)) { navigator.vibrate?.([40, 60, 120]); document.body.classList.add('hurt'); setTimeout(() => document.body.classList.remove('hurt'), 700); } if (v.last.news.some(n => ['stab', 'snake'].includes(n.k))) snd('stab'); }
     const mine = E.needs(v, v.me); if (mine && !wasMine) navigator.vibrate?.(90); wasMine = mine;
-  } render(); drawSheet();
+    if (v.phase === 'turn' && v.cur === v.me && v.stage !== 'roll') logAt = v.log.at(-1)?.i ?? null; if (v.phase === 'goal') logAt = null;
+  } render(); drawSheet(); if (v) moves(v);
 };
+/* ---------- hareketler: olay, olduğu yerde görünür ---------- */
+let was = null; const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const chip = id => [...document.querySelectorAll('#ppl button')].find(b => JSON.parse(b.dataset.a).id === id), tileEl = i => $(`.t[data-t="${i}"]`);
+// Piyon yürürken ya da pencere açıkken bekler; 6 saniyede sıra gelmezse vazgeçer.
+const later = (f, n = 0) => { if (key !== 'game' || n > 50) return; if (moving(V()) || pop || sheet) return setTimeout(later, 120, f, n + 1); f(); };
+function drop(html, from, to, ms, delay = 0, cls = 'fly') { const g = $('.game'); if (!g || !from || !to) return; const o = g.getBoundingClientRect(), a = from.getBoundingClientRect(), b = to.getBoundingClientRect(), e = document.createElement('i'); e.className = cls; e.innerHTML = html; g.append(e); const at = (r, dy = 0) => `translate(${r.left - o.left + r.width / 2 - e.offsetWidth / 2}px,${r.top - o.top + r.height / 2 - e.offsetHeight / 2 + dy}px)`;
+  const x = e.animate(cls === 'fly' ? [{ transform: at(a) + ' scale(.5)', opacity: 0 }, { transform: at(a) + ' scale(1)', opacity: 1, offset: .15 }, { transform: at(b), opacity: 1, offset: .9 }, { transform: at(b) + ' scale(.4)', opacity: 0 }] : [{ transform: at(b, -90) + ' scale(1.8)', opacity: 0 }, { transform: at(b, -6), opacity: 1, offset: .35 }, { transform: at(b, -6), opacity: 1, offset: .8 }, { transform: at(b, -6), opacity: 0 }], { duration: ms, delay, easing: 'cubic-bezier(.4,.1,.3,1)', fill: 'both' }); x.onfinish = () => e.remove(); }
+function moves(v) {
+  const p = was; was = { id: G.ses.code, tiles: structuredClone(v.tiles), consul: v.consul, f: v.flash?.id }; if (!p || p.id !== was.id || calm.matches || key !== 'game' || document.hidden) return;
+  const f = v.flash && v.flash.id !== p.f ? v.flash : null;
+  if (f?.k === 'rent') later(() => { for (let i = 0; i < Math.min(6, 2 + f.r / 60); i++) drop('', chip(f.p), chip(f.o), 900, i * 90); });
+  if (v.consul && v.consul !== p.consul) later(() => drop('<svg viewBox="0 0 48 30"><path d="M4 26 2 6l11 9L24 2l11 13 11-9-2 20z"/></svg>', chip(v.consul), chip(v.consul), 2200, 0, 'crw'));
+  for (const i in v.tiles) { const a = p.tiles[i], b = v.tiles[i]; if (!a) continue;
+    if (b.o && (b.o !== a.o || b.l > a.l)) later(() => tileEl(i)?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.7)', zIndex: 6 }, { transform: 'scale(1)' }], { duration: 700, easing: 'ease-out' }));
+    else if (a.o && !b.o) { const c = E.P(v, a.o)?.color; later(() => tileEl(i)?.animate([{ background: c, transform: 'none', opacity: 1 }, { background: c, transform: 'rotate(-7deg)', opacity: 1, offset: .3 }, { background: '#6b625e', transform: 'rotate(9deg) scale(.75)', opacity: .3, offset: .75 }, { transform: 'none', opacity: 1 }], { duration: 1300, delay: i % 10 * 60 })); } }
+}
 // Olay ve Entrika: piyon varınca kart ortada döner. Dokununca kapanır; tek başına oynarken botlar da beklemeden sürer.
 let pop = null, popT;
 function showPop() {
   const e = $('#pop'); if (!e || !pop || pop.on || moving(V())) return; const f = pop, own = f.p === V().me, n = E.P(V(), f.p)?.name, c = own && f.k === 'E' && f.ok ? f.card : null; pop.on = true;
-  const [h, t] = f.k === 'event' ? (f.t.match(/^([^:.!?]{3,24}): (.+)$/)?.slice(1) || ['Olay', f.t]) : ['Entrika', !f.ok ? `${own ? 'Elin' : n + ' oyuncusunun eli'} dolu, kart yok.` : own ? CARDS[c]?.d || '' : `${n} gizli bir kart çekti.`];
-  e.innerHTML = `<button class="popc ${f.k}" aria-label="Kapat"><span class="bk">${svg(IC[f.k === 'E' ? 'E' : 'O'])}</span><span class="fr">${c ? svg(CI[c], V40) : svg(IC[f.k === 'E' ? 'E' : 'O'])}<b>${esc(c ? CARDS[c].n : h)}</b><span>${rich(t)}</span></span></button>`; snd('dice'); clearTimeout(popT); popT = setTimeout(hidePop, f.k === 'E' ? 3200 : 5200);
+  const [h, t] = f.k === 'event' ? (f.t.match(/^([^:.!?]{3,24}): (.+)$/)?.slice(1) || ['Olay', f.t]) : f.k === 'dead' ? [own ? 'Elendin' : `${n} elendi`, `${own ? 'Şehirlerin' : 'Şehirleri'} sahipsiz kaldı, binaları yıkıldı. Oraya ilk gelen satın alabilir.`] : ['Entrika', !f.ok ? `${own ? 'Elin' : n + ' oyuncusunun eli'} dolu, kart yok.` : own ? CARDS[c]?.d || '' : `${n} gizli bir kart çekti.`];
+  e.innerHTML = `<button class="popc ${f.k}" aria-label="Kapat"><span class="bk">${svg(IC[f.k === 'E' ? 'E' : 'O'])}</span><span class="fr">${c ? svg(CI[c], V40) : svg(IC[f.k === 'E' ? 'E' : 'O'])}<b>${esc(c ? CARDS[c].n : h)}</b><span>${rich(t)}</span></span></button>`; snd('dice'); clearTimeout(popT); popT = setTimeout(hidePop, f.k === 'E' ? 3200 : f.k === 'dead' ? 4200 : 5200);
 }
 function hidePop() { clearTimeout(popT); pop = null; const e = $('#pop'); if (e) e.innerHTML = ''; }
 function flash(v) { const f = v.flash, n = E.P(v, f.p)?.name; return { rent: () => f.p === v.me ? `${f.r} altın vergi ödedin` : `${n} vergi ödedi: ${E.P(v, f.o).name} +${f.r} altın`, buy: () => `${n}, ${T[f.i].n} mülkünü aldı`, dead: () => f.p === v.me ? 'Elendin' : `${n} elendi`, expose: () => `İfşa! ${n} ${f.r} altın çalmış`, claim: () => `${n} gizli ajandasını tamamladı` }[f.k]?.() || ''; }
 G.on.err = e => { errAt = Date.now(); if (form) { sheet ||= form.sheet; form = null; drawSheet(); } toast(e, true); render(); }; G.on.status = () => render(); G.on.gone = e => { key = ''; sheet = null; render(); err = e; render(); drawSheet(); };
 let nb = Math.min(6, Math.max(2, mem('botsay') || 3));
-const F = { finish: () => finishNow(),
+const F = { finish: () => finishNow(), pace(n) { setPace(n); drawSheet(); },
   nb(d) { nb = Math.min(6, Math.max(2, nb + d)); mem('botsay', nb); $('#nb').textContent = nb; },
   async solo() { const e = await solo($('#ad').value, nb); if (e) { err = e; home(); } lock(); },
   async host() { const e = await host($('#ad').value); if (e) { err = e; home(); } lock(); }, async join() { const e = await join($('#kod').value, $('#ad').value); if (e) { err = e; home(); } else render(); lock(); }, async resume() { await resume(); render(); lock(); },

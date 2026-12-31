@@ -149,3 +149,6 @@ details{background:var(--bg2);border-radius:13px;padding:0 14px}details[open]{pa
 .city em{color:var(--gold);font-weight:800}
 .game:has(.ppl>:nth-child(5)) .tc.turn{inset:12% 17% 31%;gap:4px}.game:has(.ppl>:nth-child(5)) .tc .dice svg{width:38px;height:38px}.game:has(.ppl>:nth-child(5)) .cityb{bottom:13%}
 .flat .cap{font-size:18px;line-height:1.15}
+.fly,.crw{position:absolute;left:0;top:0;z-index:12;pointer-events:none}.fly{width:15px;height:15px;border-radius:50%;background:var(--gold);box-shadow:inset 0 0 0 2px #fff6,0 2px 5px #0008}.crw svg{width:44px;height:28px;fill:var(--gold);filter:drop-shadow(0 3px 5px #000a)}
+#msg b{color:var(--ink)}
+.step.hiz button{width:auto;flex:1;font-size:15px;padding:0 6px}.step.hiz span{flex:1.2}.step.hiz .sel{color:var(--gold)}

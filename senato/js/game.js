@@ -50,7 +50,11 @@ function hostRecv(t, m) {
 function spyBot(S, id, a) { const q = a.a === 'spy' && E.P(S, id)?.cards.includes('casus') && E.P(S, a.to); if (q?.bot && S.phase === 'vote') for (let i = 0; i < 4 && !S.sub[q.id]; i++) E.act(S, q.id, botMove(S, q)); } // önce nüfuz alabilir, sonra oy verir
 // Olay, Entrika, vergi ve satın alma görülsün diye botlar biraz bekler.
 let held = '';
-function hold(now) { const f = S.flash; if (!f || f.id === held) return; held = f.id; botAt = Math.max(botAt, now + ({ event: 6200, E: 4000, rent: 2300, buy: 2000, dead: 2500 }[f.k] || 0)); }
+function hold(now) { const f = S.flash; if (!f || f.id === held) return; held = f.id; const k = PACE[pace()], me = [f.p, f.o].some(id => S.players.some(p => p.id === id && !p.bot));
+  botAt = Math.max(botAt, now + ({ event: 6200, E: 4000, dead: 4600 }[f.k] || 0) * Math.max(1, k), now + (({ rent: 2700, buy: 2300, expose: 3000, claim: 2600 }[f.k] || 0) + (f.k === 'rent' && me ? 900 : 0)) * k); }
+// Bot hızı: masayı kuran Menü’den seçer. Her adım okunacak kadar ekranda kalsın.
+const PACE = [1.7, 1, 0.5], STEP = { roll: 1100, go: 1600, end: 700, dev: 2300, card: 2600 };
+export const pace = () => LS.get('hiz') ?? 1; export const setPace = n => { LS.set('hiz', n); botAt = 0; };
 // Bütün insanlar elendiyse botlar kalan oyunu bir anda bitirir.
 export function finishNow() {
   if (!G.ses?.host || !S || S.players.some(p => !p.bot && !p.dead)) return;
@@ -73,7 +77,7 @@ function hostBeat(now) {
     const b = talk ? null : bots.find(p => E.needs(S, p.id)), k = S.round + S.phase + S.cur;
     const d = bots.find(p => S.offers.some(o => o.to === p.id)) || (dealRound !== k && bots.length ? bots[Math.floor(Math.random() * bots.length)] : null); dealRound = k;
     const m = d && botDeal(S, d); if (m && !E.act(S, d.id, m)) ch = true;
-    else if (b) { const e = E.act(S, b.id, botMove(S, b)); if (e) E.act(S, b.id, E.plain(S, b)); ch = true; botAt = now + (S.phase === 'turn' || S.hush ? (bots.length > 3 ? 750 : 1050) : 350); }
+    else if (b) { const turn = S.phase === 'turn', mv = botMove(S, b), e = E.act(S, b.id, mv); if (e) E.act(S, b.id, E.plain(S, b)); ch = true; botAt = now + (turn ? (STEP[mv.a] || 1100) * PACE[pace()] : S.hush ? 1050 : 350); }
     hold(now);
   }
   if (ch) commit(); else if (now - lastHb > 5000) { lastHb = now; hb(); }
