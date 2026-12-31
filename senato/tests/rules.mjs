@@ -211,7 +211,7 @@ console.log('suikast planı tamam');
   const s = mk(), [a, b, c] = s.players; s.shade = []; a.cards = []; b.cards = ['veto']; c.cards = [];
   s.phase = 'night'; s.cur = null; s.queue = []; a.cards = ['hirsiz']; s.sub = {}; ok(s, a.id, { a: 'night', card: { k: 'hirsiz', to: b.id } }); for (const p of s.players.slice(1)) if (!p.dead) ok(s, p.id, { a: 'night' });
   const n = s.last.news.find(x => x.z?.k === 'hirsiz'), V = id => E.view(s, id), m = id => E.P(V(id), id).sh?.find(x => x.z === n.z.id);
-  assert.equal(m(a.id).c, 'veto'); assert.equal(m(b.id).c, 'veto'); assert.ok(!m(c.id)); const o = E.P(V(c.id), a.id); assert.ok(!('sh' in o)); assert.ok(!JSON.stringify(V(c.id).last).includes(a.id)); console.log('kart sahneleri tamam');
+  assert.equal(m(a.id).c, 'veto'); assert.equal(m(b.id).c, 'veto'); assert.ok(!m(c.id)); const o = E.P(V(c.id), a.id); assert.ok(!('sh' in o)); assert.ok(!JSON.stringify(V(c.id).last).includes(`"${a.id}"`)); console.log('kart sahneleri tamam');
 }
 
 { // hazine payı: tur gelirinin ve ödenen şehir vergisinin onda biri; herkese görünür
@@ -226,4 +226,10 @@ console.log('suikast planı tamam');
   ok(s, 'p1', { a: 'offer', k: 'plot', to: 'p3', x: 'p4' }); ok(s, 'p3', { a: 'accept', id: s.offers[0].id }); assert.match(V('p3'), /"plot"/); for (const i of ['p0', 'p2', 'p4']) assert.ok(!/"plot"/.test(V(i)));
   ok(s, 'p1', { a: 'offer', k: 'pact', to: 'p4' }); ok(s, 'p4', { a: 'refuse', id: s.offers[0].id }); assert.match(V('p1'), /"ret"/); for (const i of ['p0', 'p2', 'p3']) assert.ok(!/"ret"/.test(V(i)));
   assert.match(V('p3'), /"konsul"/); assert.match(V('p3'), /"yasa"/); s.players.forEach((p, i) => ok(s, p.id, { a: 'vote', v: i > 1, x: 0 })); const e = E.view(s, 'p3').show.find(x => x.k === 'sayim'); assert.deepEqual(Object.keys(e).sort(), ['c', 'id', 'k', 'n', 'r', 'y']); console.log('pazarlık ve yasa sahneleri tamam');
+}
+
+{ // sus payı yalnızca salt altındır; şehir de istenirse açık bir takastır. Reddetmek her zaman serbest.
+  const s = mk(); elect(s, 'p0'); s.treasury = 400; law(s, 'steal'); rest(s); turns(s); law(s, 'keep'); rest(s); elect(s, 'p1'); s.tiles[39] = { o: 'p0', l: 0 }; E.P(s, 'p0').cash = 500; const G = { cash: 10, inf: 0, tiles: [39] }; ok(s, 'p1', { a: 'offer', k: 'trade', to: 'p0', get: G }); assert.ok(s.offers[0].note !== 'sus');
+  ok(s, 'p0', { a: 'accept', id: s.offers[0].id }); const e = E.view(s, 'p2').show.at(-1); assert.equal(e.o, 'trade'); assert.deepEqual(e.is, [39]); assert.ok(!('get' in e));
+  const z = mk(); elect(z, 'p0'); ok(z, 'p1', { a: 'offer', k: 'pact', to: 'p2' }); z.phase = 'result'; no(z, 'p2', { a: 'accept', id: z.offers[0].id }); ok(z, 'p2', { a: 'refuse', id: z.offers[0].id }); assert.equal(z.offers.length, 0); console.log('sus payı ve ret tamam');
 }

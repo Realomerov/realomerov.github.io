@@ -1,6 +1,7 @@
 // Tahtanın ortasında oynayan kısa sahneler. Herkesin bildiği olayları gösterir; gizli olan hiçbir şeyi ele vermez.
 import { PROV, R, T, CARDS, LAWS } from './data.js';
 import * as E from './engine.js';
+import { ghost, enter, away } from './gecis.js';
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], still = matchMedia('(prefers-reduced-motion:reduce)');
 /* ---------- çizimler ---------- */
 const CHEST = `<svg viewBox="0 0 120 96" aria-hidden="true"><ellipse cx="60" cy="88" rx="50" ry="6" fill="#0006"/>
@@ -37,8 +38,8 @@ export function float(e, t, up) { const g = $('.game'); if (!e || !g) return; co
 const pulse = (e, c) => an(e, [{ boxShadow: `0 0 0 0 ${c}` }, { boxShadow: `0 0 0 9px ${c}00` }], { duration: 700 });
 const jump = (e, d = 0) => an(e, [{ transform: 'none' }, { transform: 'scale(1.1,.9)' }, { transform: 'translateY(-7px) scale(.95,1.08)' }, { transform: 'none' }], { duration: 380, delay: d });
 const shake = n => an($('#vw'), [0, -n, n, -n / 2, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 300 });
-const scene = h => { $('#sahne').innerHTML = h; an($('#sahne'), [{ opacity: 0, transform: 'scale(.86)' }, { opacity: 1, transform: 'none' }], { duration: 280 }); };
-const say = t => { const e = $('#sahne .soz:last-child'); if (e) { e.innerHTML = t; an(e, [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], { duration: 250 }); } };
+const scene = h => { if ($('#sahne').firstChild) ghost($('#sahne'), { ms: 200, z: over() ? 31 : 8 }); $('#sahne').innerHTML = h; an($('#sahne'), [{ opacity: 0, transform: 'scale(.86)' }, { opacity: 1, transform: 'none' }], { duration: 280 }); };
+const say = t => { const e = $('#sahne .soz:last-child'); if (e) { ghost(e, { ms: 160, z: over() ? 32 : 9, to: { transform: 'translateY(-5px)' } }); e.innerHTML = t; an(e, [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], { duration: 250 }); } };
 const lid = x => $('#kapak')?.classList.toggle('acik', x), full = n => { const e = $('#altin'); if (e) e.style.transform = `translateY(${(1 - n) * 30}px)`; };
 const chest = t => `<div class="kasa">${CHEST}</div><p class="soz">${t}</p>`, gate = t => `<div class="ikili"><div class="barbar">${BARBAR}</div><div class="kasa">${CHEST}</div></div><p class="soz">${t}</p>`;
 const coins = (n, a, b, o = {}) => { for (let k = 0; k < n; k++) fly('', a, b, { ...o, delay: (o.delay || 0) + k * (o.gap || 90) }); };
@@ -182,16 +183,17 @@ const S = {
   },
 };
 /* ---------- sıra ---------- */
-function clean() { $('.game')?.classList.remove('sir'); $$('.u').forEach(e => e.remove()); const s = $('#sahne'); if (s) { s.innerHTML = ''; if (s.classList.contains('ust')) { s.classList.remove('ust'); $('#vw').append(s); } } $('#bw')?.classList.remove('oyn', 'gece', 'son'); $$('.zafer,.yandi').forEach(e => e.classList.remove('zafer', 'yandi')); }
+function clean() { if ($('.game')?.classList.contains('sir')) { $('.game').classList.remove('sir'); enter($('#act')); } $$('.game>.u').forEach(e => away(e)); const s = $('#sahne'); if (s) { if (s.firstChild) ghost(s, { ms: 260, z: s.classList.contains('ust') ? 31 : 8, to: { transform: 'scale(.96)' } }); s.innerHTML = ''; if (s.classList.contains('ust')) { s.classList.remove('ust'); $('#vw').append(s); } } $('#bw')?.classList.remove('oyn', 'gece', 'son'); $$('.zafer,.yandi').forEach(e => e.classList.remove('zafer', 'yandi')); }
 export function add(k, d = {}, then) { Q.push({ k, d, then, at: Date.now() }); pump(); }
 let pumpT;
 function pump() {
   clearTimeout(pumpT); if (cur || !Q.length) return; const x = Q[0]; if (!x.then && Date.now() - x.at > 30000) { Q.shift(); return pump(); }
   if (document.hidden && x.then) { Q.shift(); x.then(); return pump(); } if (!ui.free(x) || document.hidden) { pumpT = setTimeout(pump, 150); return; }
-  Q.shift(); cur = x; run++; slow = ui.speed() * (x.d.hiz || 1); clean(); if (x.d.ust) { $('#sahne').classList.add('ust'); $('.game').append($('#sahne')); } else $('#bw').classList.add('oyn'); ui.change(); if (!x.d.ust) $('#bw').classList.add('oyn'); S[x.k](x.d).catch(e => { if (e !== 'dur') console.error(e); }).then(() => { if (cur === x) stop(); });
+  Q.shift(); cur = x; run++; slow = ui.speed() * (x.d.hiz || 1); clean(); if (x.d.ust) { $('#sahne').classList.add('ust'); $('.game').append($('#sahne')); $('#perde')?.classList.add('on'); } else $('#bw').classList.add('oyn'); ui.change(); if (!x.d.ust) $('#bw').classList.add('oyn'); S[x.k](x.d).catch(e => { if (e !== 'dur') console.error(e); }).then(() => { if (cur === x) stop(); });
 }
 // Oynayan sahneyi bitirir; bekleyenler sırayla sürer. all: hepsini at.
 export function stop(all) { const x = cur; cur = null; run++; clean(); const rest = all ? Q : []; if (all) Q = []; if (x) ui.change(); x?.then?.(); rest.forEach(q => q.then?.()); if (!all) pumpT = setTimeout(pump, 120); }
+export const next = () => !!Q.length && !Q[0].d.ust;
 export const pending = () => !!cur?.then || Q.some(q => q.then);
 // Mülk alımı, bağış ya da geri ödeme: altının bir kısmı küçük bir sandığa akar.
-export function pay(from, n) { const w = $('#vw'); if (!w || !from || cur || $('#sahne.ust') || w.closest('.flat') || still.matches) return; $('#mini')?.remove(); const e = document.createElement('div'); e.id = 'mini'; e.innerHTML = CHEST.replace(/ id="\w+"/g, '') + (n ? `<b>+${n}</b>` : ''); w.append(e); $('#bw').classList.add('minik'); coins(Math.min(6, 2 + (n || 160) / 40 | 0), from, e, { delay: 200, gap: 80, ms: 750, arc: 20 }); an(e, [{ opacity: 0, transform: 'translateX(-50%) scale(.7)' }, { opacity: 1, transform: 'translateX(-50%)' }], { duration: 250 }); an(e.firstChild, [{ transform: 'none' }, { transform: 'scale(1.12,.9)' }, { transform: 'none' }], { duration: 300, delay: 950 }); setTimeout(() => { e.remove(); if (!$('#mini')) $('#bw')?.classList.remove('minik'); }, 2000 * slow); }
+export function pay(from, n) { const w = $('#vw'); if (!w || !from || cur || $('#sahne.ust') || w.closest('.flat') || still.matches) return; $('#mini')?.remove(); const e = document.createElement('div'); e.id = 'mini'; e.innerHTML = CHEST.replace(/ id="\w+"/g, '') + (n ? `<b>+${n}</b>` : ''); w.append(e); $('#bw').classList.add('minik'); coins(Math.min(6, 2 + (n || 160) / 40 | 0), from, e, { delay: 200, gap: 80, ms: 750, arc: 20 }); an(e, [{ opacity: 0, transform: 'translateX(-50%) scale(.7)' }, { opacity: 1, transform: 'translateX(-50%)' }], { duration: 250 }); an(e.firstChild, [{ transform: 'none' }, { transform: 'scale(1.12,.9)' }, { transform: 'none' }], { duration: 300, delay: 950 }); setTimeout(() => { if (!still.matches) e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }); }, 1740 * slow); setTimeout(() => { e.remove(); if (!$('#mini')) $('#bw')?.classList.remove('minik'); }, 2000 * slow); }
