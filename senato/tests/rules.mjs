@@ -19,7 +19,8 @@ const rest = s => { for (const ph of ['vote', 'result', 'night']) { const r = s.
 }
 { // ödünç limanla ajanda açılamaz; tur başında da elindeyse açılır
   const s = mk(), p = E.P(s, 'p0'); p.goal = { k: 'liman' }; s.tiles[5].o = 'p0'; s.tiles[15].o = 'p1'; ok(s, 'p1', { a: 'offer', k: 'trade', to: 'p0', give: { tiles: [15] }, get: {} }); ok(s, 'p0', { a: 'accept', id: s.offers[0].id }); no(s, 'p0', { a: 'claim' });
-  elect(s, 'p2'); law(s, 'keep'); rest(s); ok(s, 'p0', { a: 'claim' });
+  elect(s, 'p2'); law(s, 'keep'); rest(s); no(s, 'p0', { a: 'claim' });
+  turns(s); law(s, 'keep'); rest(s); ok(s, 'p0', { a: 'claim' }); // ödünç olmadığı belli
 }
 { // boş kasayı danışıklı kaçırmak ajandayı açmaz; yasa sonucu açıkken pazarlık kapalı
   const s = mk(); ok(s, 'p0', { a: 'offer', k: 'pact', to: 'p1' }); ok(s, 'p1', { a: 'accept', id: s.offers[0].id }); elect(s, 'p2'); law(s, 'keep'); s.players.forEach(p => ok(s, p.id, { a: 'vote', v: null })); no(s, 'p0', { a: 'offer', k: 'trade', to: 'p3', give: { cash: 10 }, get: {} });

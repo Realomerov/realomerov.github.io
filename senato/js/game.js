@@ -33,13 +33,13 @@ function commit() { S.ver++; save(); G.view = E.view(S, G.ses.id); publish(); G.
 function hostRecv(t, m) {
   if (t !== 'up' || !m.id) return; let p = E.P(S, m.id);
   if (m.t === 'hello' && !p) {
-    const same = S.players.find(q => !q.bot && q.id !== S.hostPid && q.name.toLocaleLowerCase('tr') === String(m.name).toLocaleLowerCase('tr'));
+    const same = S.players.find(q => !q.ai && q.id !== S.hostPid && q.name.toLocaleLowerCase('tr') === String(m.name).toLocaleLowerCase('tr'));
     if (same && !same.online) { net.pub('m/' + m.id, { rebind: same.id, secret: same.secret }); return; } // aynı isimle geri dönen, koltuğunu geri alır
     const e = E.addPlayer(S, { id: m.id, secret: m.secret, name: m.name }); if (e) { net.pub('m/' + m.id, { deny: S.phase === 'lobby' ? e : 'Bu oyun başlamış. Oyundaysan aynı isimle tekrar gir.' }); return; }
     seenAt[m.id] = Date.now(); commit(); return;
   }
   if (!p || p.secret !== m.secret) { if (p === undefined && m.t !== 'hello') net.pub('m/' + m.id, { deny: 'Masadan çıkarıldın.' }); return; }
-  seenAt[p.id] = Date.now(); let ch = false; if (!p.online) { p.online = true; ch = true; }
+  seenAt[p.id] = Date.now(); let ch = false; if (m.t === 'hello' && p.bot && !p.ai) { p.bot = false; ch = true; } if (!p.online) { p.online = true; ch = true; }
   if (m.t === 'act' && typeof m.i === 'string' && m.a && typeof m.a === 'object') {
     const seen = ((S.seen ||= {})[p.id] ||= []);
     if (!seen.includes(m.i)) { let e; try { e = E.act(S, p.id, m.a); } catch (x) { console.error(x); e = 'Geçersiz hamle.'; } if (e) net.pub('m/' + p.id, { i: m.i, err: e }); else { if (p.bot) p.bot = false; seen.push(m.i); if (seen.length > 15) seen.shift(); ch = true; } } else ch = true;

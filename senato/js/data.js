@@ -24,12 +24,12 @@ export const T = [
 export const CARDS = {
   hancer: { n: 'Hançer', q: 6, d: 'Gece birine at. Aynı kişiye 2 hançer gelirse suikast başarılı olur.', s: 'Küçük, sessiz ve çok ikna edici.' },
   casus: { n: 'Casus', q: 4, d: 'Sıranda birinin parasını ve kartlarını, oylamada birinin oyunu gör.', s: 'Duvarların kulağı var, maaşını sen ödüyorsun.' },
-  iftira: { n: 'İftira', q: 3, d: 'Bir rakip 2 nüfuz kaybeder. Kimin yaptığı bilinmez.', s: 'Doğru olması gerekmez, hızlı olması yeter.' },
-  sabotaj: { n: 'Sabotaj', q: 3, d: 'Bir şehir gelecek turun sonuna kadar gelir ve vergi getirmez.', s: 'Lamba devrilmiş. Yine.' },
+  iftira: { n: 'İftira', q: 3, d: 'Gece bir rakip 2 nüfuz kaybeder. Kimin yaptığı bilinmez.', s: 'Doğru olması gerekmez, hızlı olması yeter.' },
+  sabotaj: { n: 'Sabotaj', q: 3, d: 'Gece bir şehri vur: gelecek tur gelir ve vergi getirmez. Kimin yaptığı bilinmez.', s: 'Lamba devrilmiş. Yine.' },
   veto: { n: 'Veto', q: 2, d: 'Geçen yasayı iptal et.', s: 'Latincesi kısa: istemiyorum.' },
   cifte: { n: 'Çifte Oy', q: 2, d: 'Bu oylamada harcadığın nüfuz iki kat sayılır.', s: 'Bir senatör, iki vicdan.' },
   kalkan: { n: 'Kalkan', q: 2, d: 'Suikasta uğrarsan bir hançeri kendiliğinden durdurur.', s: 'Dostluk güzel, bronz daha güzel.' },
-  hirsiz: { n: 'Hırsız', q: 2, d: 'Bir rakipten rastgele bir kart çal.', s: 'Kalabalıkta çarpışan o kibar adam.' },
+  hirsiz: { n: 'Hırsız', q: 2, d: 'Gece bir rakipten rastgele bir kart çal. Kimin yaptığı bilinmez.', s: 'Kalabalıkta çarpışan o kibar adam.' },
 };
 export const LAWS = {
   zengin: { n: 'Zenginden Al', d: 'En zengin oyuncu, en fakir oyuncuya 200 altın öder.', s: 'Adalet, en çok fakirken güzel görünür.' },
@@ -40,7 +40,7 @@ export const LAWS = {
   sorgu: { n: 'Soruşturma', t: 'player', d: 'Seçilen oyuncunun kartları gelecek turun sonuna kadar herkese açık.', s: 'Saklayacak bir şeyin yoksa niye terliyorsun?' },
   barista: { n: 'Hançer Yasağı', d: 'Bu gece suikast yapılamaz.', s: 'Togaların altı aranacak.' },
   denetim: { n: 'Kasa Denetimi', d: 'Bütün ortak kasaların yarısı hazineye gider.', s: 'Dostların hesabı olmaz, demişlerdi.' },
-  af: { n: 'Vergi Affı', d: 'Gelecek tur kimse şehir vergisi ödemez.', s: 'Halk sever. Hazine ağlar.' },
+  af: { n: 'Vergi Affı', d: 'Gelecek tur kimse şehir ya da liman vergisi ödemez.', s: 'Halk sever. Hazine ağlar.' },
   seffaf: { n: 'Şeffaflık', d: 'Gelecek turun sonuna kadar herkesin parası açık.', s: 'Herkes keseleri masaya koysun.' },
   acikoy: { n: 'Açık Oylama', d: 'Gelecek turun oylamasında kimin ne dediği açıklanır.', s: 'Dostunu bu gece tanırsın.' },
   senlik: { n: 'Halk Şenliği', d: 'Herkes hazineye 50 altın öder. Konsül 1 ek itibar kazanır.', s: 'Ekmek, sirk ve faturası.' },
@@ -51,11 +51,11 @@ export const GOALS = {
   liman: { n: 'Deniz Kurdu', d: '2 limanın olsun.' },
   yasa: { n: 'Kanun Koyucu', d: 'Konsülken sunduğun 2 yasa geçsin.' },
   hancer: { n: 'Brutus', d: 'Başarılı bir suikastta hançer at.' },
-  kasa: { n: 'Kasa Hırsızı', d: 'Bir ortak kasayı kaçır.' },
+  kasa: { n: 'Kasa Hırsızı', d: 'En az 100 altınlık bir ortak kasayı kaçır.' },
   nufuz: { n: 'Kulis Ustası', d: 'Elinde 6 nüfuz biriktir.' },
   dusman: { n: 'Kan Davası', d: 'Şu oyuncu başarılı bir suikasta uğrasın: ' },
 };
-export const COLORS = ['#d9705f', '#5f9fd6', '#d9a94a', '#a681cf'];
+export const COLORS = ['#f0604f', '#45bff0', '#cfe05a', '#f1ebe2'];
 export const R = { cash: 1000, inf: 3, win: 14, safe: 4, crisis: 7, trib: 60, rent: 0.4, hand: 4, goal: 3, max: 4, min: 3 };
 // Gece haberlerinin ağzı
 export const SAY = {

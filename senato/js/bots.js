@@ -54,7 +54,7 @@ export function botMove(s, p) {
   if (s.phase === 'vote') { const v = score(s.law) + rnd() * 24 - 12, m = Math.abs(v), x = Math.min(p.inf, p.goal?.k === 'nufuz' && !p.claimed ? 0 : m > 80 ? 3 : m > 50 ? 2 : m > 25 ? 1 : 0); return { a: 'vote', v: m < 6 ? null : v > 0, x, dbl: x > 1 && m >= 6 && p.cards.includes('cifte') }; }
   if (s.phase === 'result') return { a: 'ok', veto: s.out.pass && !s.out.veto && p.cards.includes('veto') && score(s.law) < -40 };
   const pot = pactOf(s, p.id)?.pot || 0;
-  const go = p.cards.includes('hancer') && s.fx.barista !== s.round && (D.cand ? 0.95 : need(s) === 1 ? 0.6 : rep(s, D) >= 13 ? 0.8 : rep(s, D) >= 10 ? 0.55 : p.goal?.k === 'hancer' && !p.claimed ? 0.2 : 0.05) > rnd();
+  const go = p.cards.includes('hancer') && s.fx.barista !== s.round && (need(s) === 1 ? 0.6 : D.cand ? 0.95 : 0) > rnd();
   const plan = p.plot && !P(s, p.plot.x).dead && p.cards.includes('hancer') && s.fx.barista !== s.round && rnd() < 0.88; // arada sözünü tutmaz
   return { a: 'night', dagger: plan ? p.plot.x : go && !p.plot ? D.id : null, steal: pot >= 125 && rnd() < (p.goal?.k === 'kasa' && !p.claimed ? 0.6 : pot / 2200) };
 }
@@ -80,7 +80,7 @@ export function botDeal(s, p) {
     return { a: 'refuse', id: o.id, why: !ok ? 'Bende o yok.' : gift && gw >= aw ? 'Sana eyalet tamamlatmam.' : gw >= (aw + gift) * 0.75 ? 'Yaklaştın, biraz daha ver.' : 'Çok az.' };
   }
   if (s.phase !== 'turn' || s.offers.some(x => x.from === p.id)) return null;
-  if (!p.plot && p.cards.includes('hancer') && s.fx.barista !== s.round && rnd() < 0.12) { // Suikast için ortak arar
+  if (!p.plot && p.cards.includes('hancer') && s.fx.barista !== s.round && rnd() < (danger(s, p).cand || rep(s, danger(s, p)) > 9 ? 0.8 : 0.35)) { // Suikast için ortak arar
     const D = danger(s, p), c = foes(s, p).filter(q => q !== D && !q.plot && mate(s, q.id) !== D.id); if (rep(s, D) >= 4 && c.length) return { a: 'offer', k: 'plot', to: pick(c).id, x: D.id };
   }
   if (!pactOf(s, p.id) && p.traitor < s.round && rnd() < 0.15) { const c = foes(s, p).filter(q => !pactOf(s, q.id) && q.traitor < s.round); if (c.length) return { a: 'offer', k: 'pact', to: best(c, q => -rep(s, q)).id }; }
