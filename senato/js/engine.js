@@ -246,6 +246,10 @@ function doPresent(s, p, a) {
   const L = LAWS[a.k]; if (L.t === 'prov' && !PROV[a.x]) return 'Bir eyalet seç.'; if (L.t === 'player' && (!P(s, a.x) || P(s, a.x).dead)) return 'Bir oyuncu seç.';
   if (a.t === 'share') { const A = alive(s), n = Math.floor(s.treasury / A.length / 5) * 5; if (n < 25) return 'Dağıtmak için hazinede kişi başı en az 25 altın olmalı.'; A.forEach(q => q.cash += n); s.treasury -= n * A.length; p.rep++; log(s, `Konsül ${p.name} hazineyi dağıttı: kişi başı ${n} altın.`); }
   else if (a.t === 'steal') { const n = r5(s.treasury / 2); p.cash += n; s.treasury -= n; s.loot.n += n; if (n) { tell(p, `Hazineden ${n} altın çaldın. Sonraki konsül bunu defterde görecek.`); secret(s, `Konsül ${p.name} hazineden ${n} altın çaldı.`); } }
+  else if (a.t === 'pot') { // Ortak kasaya kaçırmak: para ortaklığın, suç konsülün.
+    const x = pactOf(s, p.id), n = r5(s.treasury / 2); if (!x) return 'Ortağın yok.'; x.pot += n; s.treasury -= n; s.loot.n += n;
+    if (n) { const q = P(s, mate(s, p.id)); tell(p, `Hazineden ortak kasaya ${n} altın kaçırdın. Yakalanırsan bedeli yalnızca sen ödersin.`); tell(q, `Ortağın ${p.name}, hazineden ortak kasaya ${n} altın kaçırdı. Bunu yalnızca ikiniz biliyorsunuz.`, 1); secret(s, `Konsül ${p.name}, hazineden ${q.name} ile ortak kasasına ${n} altın kaçırdı.`); }
+  }
   s.law = { k: a.k, x: L.t ? a.x : null }; log(s, `Konsül ${p.name} bir yasa sundu: ${lawText(s, s.law)}.`); phase(s, 'vote'); return null;
 }
 function doVote(s) {
@@ -412,10 +416,10 @@ export function force(s) {
 }
 /* ---------- bir oyuncunun görebileceği durum ---------- */
 export function view(s, id) {
-  const end = s.phase === 'end', openCash = end || (s.fx.seffaf || 0) >= s.round, me = P(s, id), con = s.consul === id;
+  const end = s.phase === 'end', openCash = end || (s.fx.seffaf || 0) >= s.round, me = P(s, id), con = s.consul === id, inn = con || (s.consul && !me?.dead && mate(s, id) === s.consul); // konsülün ortağı da içeriden bilir
   const { deck, hist, sub, players, offers, seen, hush, treasury, loot, prevLoot, lawOpts, deadline, election, stabbed, ...pub } = s;
   return { ...pub, me: id, left: deadline ? Math.max(0, deadline - Date.now()) : null, offers: offers.filter(o => o.from === id || o.to === id), sub: sub[id] ? { [id]: sub[id] } : {}, voted: Object.keys(sub), acks: seen?.[id] || [], stabbed,
-    treasury: con ? treasury : null, prevLoot: con && prevLoot?.n && prevLoot.p !== id ? prevLoot : null, lawOpts: con && s.phase === 'present' ? lawOpts : [],
+    treasury: inn ? treasury : null, prevLoot: con && prevLoot?.n && prevLoot.p !== id ? prevLoot : null, lawOpts: inn && s.phase === 'present' ? lawOpts : [],
     players: players.map(p => {
       const { secret, held, goal, goalOpts, priv, cash, inf, cards, st, shown, ...q } = p, own = p.id === id;
       q.repNow = rep(s, p); q.ready = !needs(s, p.id); q.hand = cards.length; q.wealth = p.dead ? '' : level(cash);

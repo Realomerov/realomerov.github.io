@@ -49,7 +49,7 @@ export function botMove(s, p) {
       return { a: 'expose' };
     }
     const mk = k => ({ k, x: LAWS[k].t === 'player' ? D.id : LAWS[k].t === 'prov' ? best(Object.keys(PROV), g => score({ k, x: g })) : null }), l = best(s.lawOpts.map(mk), score);
-    return { a: 'law', ...l, t: s.treasury >= 100 ? (rnd() < 0.45 ? 'steal' : rnd() < 0.6 ? 'share' : 'keep') : 'keep' };
+    return { a: 'law', ...l, t: s.treasury >= 100 ? (pactOf(s, p.id) && rnd() < 0.35 ? 'pot' : rnd() < 0.4 ? 'steal' : rnd() < 0.6 ? 'share' : 'keep') : 'keep' };
   }
   if (s.phase === 'vote') { const v = score(s.law) + rnd() * 24 - 12, m = Math.abs(v), x = Math.min(p.inf, p.goal?.k === 'nufuz' && !p.claimed ? 0 : m > 80 ? 3 : m > 50 ? 2 : m > 25 ? 1 : 0); return { a: 'vote', v: m < 6 ? null : v > 0, x, dbl: x > 1 && m >= 6 && p.cards.includes('cifte') }; }
   if (s.phase === 'result') return { a: 'ok', veto: s.out.pass && !s.out.veto && p.cards.includes('veto') && score(s.law) < -40 };

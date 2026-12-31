@@ -31,3 +31,12 @@ console.log('kurallar tamam');
   ok(s, c, { a: 'dev', i: 1, pot: true }); assert.equal(p.cash, m); assert.equal(s.pacts[0].pot, 100 - d); assert.equal(s.tiles[1].l, 1); assert.ok(q.priv.some(z => z.b && /ortak kasadan/.test(z.t)));
 }
 console.log('ortak kasa tamam');
+{ // konsülün ortağı hazineyi ve yasaları görür, masa görmez; ortak kasaya kaçırmanın suçu konsülündür
+  const s = mk(); elect(s, 'p0'); no(s, 'p0', { a: 'law', k: s.lawOpts[0], x: 'S', t: 'pot' });
+  s.pacts.push({ id: 'x', m: ['p0', 'p1'], pot: 50, age: 1 }); s.treasury = 400; const o = [...s.lawOpts];
+  assert.deepEqual(E.view(s, 'p1').lawOpts, o); assert.equal(E.view(s, 'p1').treasury, 400); assert.equal(E.view(s, 'p2').treasury, null); assert.deepEqual(E.view(s, 'p2').lawOpts, []);
+  law(s, 'pot'); assert.equal(s.pacts[0].pot, 250); assert.equal(s.treasury, 200); assert.ok(!E.P(s, 'p2').priv.some(z => /kaçır/.test(z.t))); s.pacts.push(); s.sub = {}; s.law = { k: 'af', x: null };
+  rest(s); s.treasury = 0; turns(s); law(s, 'keep'); s.law = { k: 'af', x: null }; rest(s); elect(s, 'p1'); assert.deepEqual(E.view(s, 'p1').prevLoot, { p: 'p0', n: 200 });
+  const a = E.P(s, 'p1').rep; ok(s, 'p1', { a: 'expose' }); assert.equal(E.P(s, 'p1').rep, a + 1);
+}
+console.log('konsülün ortağı tamam');
