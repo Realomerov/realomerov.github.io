@@ -55,3 +55,12 @@ console.log('eşitlik tamam');
   s.players.forEach(p => ok(s, p.id, { a: 'night', dagger: p === a || p === b ? z.id : null })); assert.equal(z.rep, r - 4); assert.equal(a.rep, ra + 2); assert.ok(!a.plot);
 }
 console.log('suikast planı tamam');
+{ // sus payı defteri kapatır: para alındıktan sonra ifşa edilemez, bir daha istenemez
+  const s = mk(); elect(s, 'p0'); s.treasury = 400; law(s, 'steal'); rest(s); turns(s); law(s, 'keep'); rest(s); elect(s, 'p1');
+  ok(s, 'p1', { a: 'offer', k: 'trade', to: 'p0', give: {}, get: { cash: 100 } }); assert.equal(s.offers[0].note, 'sus'); const r = E.P(s, 'p0').rep; ok(s, 'p0', { a: 'accept', id: s.offers[0].id });
+  no(s, 'p1', { a: 'expose' }); assert.equal(E.P(s, 'p0').rep, r); assert.equal(E.view(s, 'p1').prevLoot, null); console.log('sus payı tamam');
+}
+{ // eski sürümden kalan, gecede kilitlenmiş kayıt açılınca yürür
+  const s = mk(); elect(s, 'p0'); law(s, 'keep'); for (const ph of ['vote', 'result']) s.players.forEach(p => s.phase === ph && ok(s, p.id, E.plain(s, p)));
+  delete s.shade; s.players.forEach(p => s.sub[p.id] = { dagger: null, steal: false }); const r = s.round; E.revive(s); assert.equal(s.round, r + 1); assert.equal(s.phase, 'turn'); console.log('eski kayıt tamam');
+}

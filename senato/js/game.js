@@ -13,7 +13,7 @@ export async function host(name) { const id = rid(10), code = rid(5), secret = r
 // Tek başına: üç botla hemen başlar.
 export async function solo(name) { const e = await host(name || 'Sen'); if (e) return e; for (const a of ['bot', 'bot', 'bot', 'start']) E.act(S, G.ses.id, { a }); commit(); }
 export async function join(code, name) { code = code.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 5) return 'Masa kodu 5 karakterdir.'; if (!name.trim()) return 'İsim yaz.'; LS.set('ad', name); await open({ code, id: rid(10), secret: rid(16), name: name.trim(), host: false }); }
-export async function resume() { const s = saved(); if (!s) return; if (s.host) { S = LS.get('masa'); if (!S || S.hostPid !== s.id) { LS.set('ses', null); return; } } await open(s); }
+export async function resume() { const s = saved(); if (!s) return; if (s.host) { S = LS.get('masa'); if (!S || S.hostPid !== s.id) { LS.set('ses', null); return; } E.revive(S); } await open(s); }
 async function open(ses) {
   close(true); G.ses = ses; G.view = null; G.lost = false; G.waiting = !ses.host; LS.set('ses', ses); startAt = lastHb = Date.now(); seenAt = {};
   if (ses.host) { G.view = E.view(S, ses.id); save(); G.on.view(); }
@@ -90,6 +90,6 @@ export function send(a) {
 }
 // Masa sahibi kopar ve dönmezse, herhangi bir oyuncu oyunu kendi telefonuna alır.
 export function takeSeat() { if (G.taking) return; G.taking = true; best = null; net.sub('full'); setTimeout(() => { G.taking = false; if (!G.lost) return; net.unsub('full'); if (best) takeover(best); else G.on.err('Oyun kaydına ulaşılamadı, tekrar dene.'); }, 3000); }
-function takeover(full) { if (!E.P(full, G.ses.id)) return; S = full; S.epoch++; S.hostPid = G.ses.id; if (S.deadline) S.deadline = Date.now() + 60000; const old = queue; open({ ...G.ses, host: true }).then(() => { commit(); old.forEach(x => send(x.m.a)); }); }
+function takeover(full) { if (!E.P(full, G.ses.id)) return; S = E.revive(full); S.epoch++; S.hostPid = G.ses.id; if (S.deadline) S.deadline = Date.now() + 60000; const old = queue; open({ ...G.ses, host: true }).then(() => { commit(); old.forEach(x => send(x.m.a)); }); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && net) { lastHb = Date.now(); net.wake(); if (!G.ses.host) hello(); lock(); } });
 let wl; async function lock() { try { wl = await navigator.wakeLock?.request('screen'); } catch { /* desteklenmiyor */ } } export { lock };

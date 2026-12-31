@@ -22,13 +22,13 @@ export const T = [
   O, E, C('M', 'Memphis', 'MEM'), E, L('Faros Limanı', 'FAR'), C('M', 'Teb', 'TEB'), O, E, C('M', 'İskenderiye', 'İSK'),
 ];
 export const CARDS = {
-  hancer: { n: 'Hançer', q: 6, d: 'Gece birine at. Aynı kişiye 2 hançer gelirse suikast başarılı olur.', s: 'Küçük, sessiz ve çok ikna edici.' },
+  hancer: { n: 'Hançer', q: 7, d: 'Gece birine at. Aynı kişiye 2 hançer gelirse suikast başarılı olur.', s: 'Küçük, sessiz ve çok ikna edici.' },
   casus: { n: 'Casus', q: 4, d: 'Sıranda birinin parasını ve kartlarını, oylamada birinin oyunu gör.', s: 'Duvarların kulağı var, maaşını sen ödüyorsun.' },
   iftira: { n: 'İftira', q: 3, d: 'Gece bir rakip 2 nüfuz kaybeder. Kimin yaptığı bilinmez.', s: 'Doğru olması gerekmez, hızlı olması yeter.' },
   sabotaj: { n: 'Sabotaj', q: 3, d: 'Gece bir şehri vur: gelecek tur gelir ve vergi getirmez. Kimin yaptığı bilinmez.', s: 'Lamba devrilmiş. Yine.' },
   veto: { n: 'Veto', q: 2, d: 'Geçen yasayı iptal et.', s: 'Latincesi kısa: istemiyorum.' },
   cifte: { n: 'Çifte Oy', q: 2, d: 'Bu oylamada harcadığın nüfuz iki kat sayılır.', s: 'Bir senatör, iki vicdan.' },
-  kalkan: { n: 'Kalkan', q: 2, d: 'Suikasta uğrarsan bir hançeri kendiliğinden durdurur.', s: 'Dostluk güzel, bronz daha güzel.' },
+  kalkan: { n: 'Kalkan', q: 1, d: 'Suikasta uğrarsan bir hançeri kendiliğinden durdurur.', s: 'Dostluk güzel, bronz daha güzel.' },
   hirsiz: { n: 'Hırsız', q: 2, d: 'Gece bir rakipten rastgele bir kart çal. Kimin yaptığı bilinmez.', s: 'Kalabalıkta çarpışan o kibar adam.' },
 };
 export const LAWS = {
@@ -52,7 +52,7 @@ export const GOALS = {
   yasa: { n: 'Kanun Koyucu', d: 'Konsülken sunduğun 2 yasa geçsin.' },
   hancer: { n: 'Brutus', d: 'Başarılı bir suikastta hançer at.' },
   kasa: { n: 'Kasa Hırsızı', d: 'En az 100 altınlık bir ortak kasayı kaçır.' },
-  nufuz: { n: 'Kulis Ustası', d: 'Elinde 6 nüfuz biriktir.' },
+  nufuz: { n: 'Kulis Ustası', d: 'Elinde 5 nüfuz biriktir.' },
   dusman: { n: 'Kan Davası', d: 'Şu oyuncu başarılı bir suikasta uğrasın: ' },
 };
 export const COLORS = ['#f0604f', '#45bff0', '#cfe05a', '#f1ebe2'];
@@ -61,6 +61,7 @@ export const R = { cash: 1000, inf: 3, win: 14, safe: 4, crisis: 7, trib: 60, re
 export const SAY = {
   calm: ['Roma bu gece sessizdi. Bu hiç iyiye işaret değil.', 'Bekçiler hiçbir şey görmedi. Bekçilere de kimse inanmadı.', 'Herkes evindeydi. Herkes bunu üst üste iki kez söyledi.', 'Bu gece yalnızca kediler kavga etti.'],
   stab: ['Sen de mi?', 'Togalar yıkamada, senatörler yasta.', 'Cenazede en çok ağlayan, en yakınında durandı.'],
+  shield: ['Bronz, bu gece altından değerliydi.', 'İki hançer, bir kalkan, sıfır tanık.', 'Hedef sabah kahvaltısını iştahla etti.'],
   fail: ['Tek başına gelen, tek başına anlatır.', 'Plan iki kişilikti. Gelen bir kişi.', 'Bıçak düştü, sesi bütün Forum duydu.'],
   snake: ['Tokalaştıktan sonra parmaklarını say.', 'Kasada yalnızca bir not vardı: “Kişisel algılama.”', 'Dostluk bitti, faizi kaldı.'],
   burn: ['İki tilki, bir kümes, sıfır tavuk.', 'Birbirlerini kapıda kasayla yakaladılar.'],

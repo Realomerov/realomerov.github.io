@@ -77,7 +77,7 @@ export function botDeal(s, p) {
     const gift = o.get.tiles.filter(i => same(s, q.id, i) >= 2 && T[i].g).length * 350;
     const ok = o.get.cash <= p.cash && o.get.inf <= p.inf && o.get.tiles.every(i => s.tiles[i].o === p.id);
     const gw = w(o.give, true), aw = w(o.get, false); if (ok && gw >= aw + gift) return { a: 'accept', id: o.id };
-    return { a: 'refuse', id: o.id, why: !ok ? 'Bende o yok.' : gift && gw >= aw ? 'Sana eyalet tamamlatmam.' : gw >= (aw + gift) * 0.75 ? 'Yaklaştın, biraz daha ver.' : 'Çok az.' };
+    return { a: 'refuse', id: o.id, why: o.note === 'sus' ? 'O kadar veremem.' : !ok ? 'Bende o yok.' : gw === 0 ? 'Karşılığında bir şey vermiyorsun.' : gift && gw >= aw ? 'Sana eyalet tamamlatmam.' : gw >= (aw + gift) * 0.75 ? 'Yaklaştın, biraz daha ver.' : 'Çok az.' };
   }
   if (s.phase !== 'turn' || s.offers.some(x => x.from === p.id)) return null;
   if (!p.plot && p.cards.includes('hancer') && s.fx.barista !== s.round && rnd() < (danger(s, p).cand || rep(s, danger(s, p)) > 9 ? 0.8 : 0.35)) { // Suikast için ortak arar

@@ -41,7 +41,7 @@ export const HOLD = ['dort', 'tam', 'liman', 'nufuz'];
 export function goalNow(s, p) {
   const g = p.goal; if (!g || p.claimed || p.dead) return false;
   return { dort: () => new Set(cities(s, p.id).map(i => T[i].g)).size >= 4, tam: () => provs(s, p.id).length > 0, liman: () => ports(s, p.id).length >= 2, yasa: () => p.st.law >= 2,
-    hancer: () => p.st.stab > 0, kasa: () => p.st.loot > 0, nufuz: () => p.inf >= 6, dusman: () => s.stabbed.includes(g.x) }[g.k]();
+    hancer: () => p.st.stab > 0, kasa: () => p.st.loot > 0, nufuz: () => p.inf >= 5, dusman: () => s.stabbed.includes(g.x) }[g.k]();
 }
 export const goalText = (s, g) => GOALS[g.k].d + (g.x ? P(s, g.x).name + '.' : '');
 export const lawText = (s, l) => LAWS[l.k].n + (l.x ? ': ' + (PROV[l.x]?.n || P(s, l.x).name) : '');
@@ -295,12 +295,13 @@ function applyLaw(s) {
 /* ---------- gece ---------- */
 function doNight(s) {
   for (const p of alive(s)) if (p.plot && s.sub[p.id].dagger !== p.plot.x && s.sub[p.plot.w]?.dagger === p.plot.x) { tell(P(s, p.plot.w), `${p.name} sözünü tutmadı: ${P(s, p.plot.x).name} için hançer atmadı.`, 1); secret(s, `${p.name}, ${P(s, p.plot.w).name} oyuncusuna verdiği suikast sözünü tutmadı.`); }
+  for (const p of alive(s)) if (p.plot && s.sub[p.id].dagger === p.plot.x && s.sub[p.plot.w]?.dagger === p.plot.x) tell(p, `${P(s, p.plot.w).name} sözünü tuttu: hançerini o da attı.`, 1);
   const news = [], N = need(s), hit = {}, barred = s.fx.barista === s.round;
   for (const p of alive(s)) { const d = s.sub[p.id].dagger; if (d && !barred && spend(s, p, 'hancer')) (hit[d] ||= []).push(p); }
   for (const id in hit) {
     const v = P(s, id), h = hit[id]; h.forEach(p => secret(s, `${p.name}, ${v.name} oyuncusuna hançer attı.`));
     if (h.length < N) { h.forEach(p => { p.rep -= 2; news.push({ k: 'fail', t: `${p.name}, ${v.name} oyuncusuna tek başına saldırdı ve yakalandı: −2 itibar.` }); }); continue; }
-    if (h.length - (v.cards.includes('kalkan') ? 1 : 0) < N) { spend(s, v, 'kalkan'); news.push({ k: 'fail', t: `${v.name} suikasttan kalkanıyla kurtuldu. Saldıranlar karanlıkta kaçtı.` }); continue; }
+    if (h.length - (v.cards.includes('kalkan') ? 1 : 0) < N) { spend(s, v, 'kalkan'); news.push({ k: 'shield', t: `${v.name} suikasttan kalkanıyla kurtuldu. Saldıranlar karanlıkta kaçtı.` }); continue; }
     const again = v.wound && s.round > R.safe; v.rep -= 4; v.wound = true; if (!s.stabbed.includes(id)) s.stabbed.push(id); h.forEach(p => { p.rep += 2; p.st.stab++; });
     if (again) { v.fell = true; news.push({ k: 'stab', to: id, t: `${v.name} ikinci kez hançerlendi ve öldü! Atanlar: ${h.map(p => p.name).join(' ve ')}, +2 itibar.` }); continue; }
     news.push({ k: 'stab', to: id, t: `${v.name} hançerlendi: −4 itibar! Atanlar: ${h.map(p => p.name).join(' ve ')}, +2 itibar.` });
@@ -376,7 +377,7 @@ function deal(s, p, a) {
     secret(s, `${q.name} ile ${p.name}, ${z.name} için suikast planladı.`);
   }
   else { const x = pactOf(s, p.id); if (!x || !x.m.includes(q.id)) { drop(); return 'Ortak değilsiniz.'; } const h = Math.floor(x.pot / 2); p.cash += h; q.cash += h; s.pacts = s.pacts.filter(y => y !== x); log(s, `${q.name} ile ${p.name} kasayı bölüşüp ayrıldı.`); [p, q].forEach(a => tell(a, `Ortaklık bitti. Payına ${h} altın düştü.`, 1)); }
-  if (s.hush?.id === o.id) s.hush.ok = true;
+  if (o.note === 'sus' && s.prevLoot?.p === p.id) { s.hush = { id: o.id, n: 0, ok: true }; s.prevLoot = null; tell(q, 'Sus payını aldın. Defter kapandı, bu hırsızlığı artık ifşa edemezsin.'); tell(p, 'Sus payını ödedin. Defter kapandı.'); }
   drop(); return null;
 }
 export const sideText = x => [x.cash && `${x.cash} altın`, x.inf && `${x.inf} nüfuz`, ...x.tiles.map(i => T[i].n), ...x.cards.map(k => `${CARDS[k].n} kartı`)].filter(Boolean).join(', ') || 'hiçbir şey';
@@ -384,8 +385,13 @@ export const sideText = x => [x.cash && `${x.cash} altın`, x.inf && `${x.inf} n
 /* ---------- tek giriş noktası: hata metni ya da null ---------- */
 export function act(s, id, a) {
   const p = P(s, id); if (!p) return 'Masada değilsin.';
-  const e = route(s, p, a) || null; if (!e) advance(s); return e;
+  // Beklenmedik bir hata oyunu yarım bırakmasın: hamleden önceki duruma dönülür.
+  const old = JSON.stringify(s);
+  try { const e = route(s, p, a) || null; if (!e) advance(s); return e; }
+  catch (x) { console.error(x); for (const k in s) delete s[k]; Object.assign(s, JSON.parse(old)); return 'Bu hamle yapılamadı.'; }
 }
+// Eski sürümle başlamış kaydı yeni kurallara uydurur ve takılı kaldıysa yürütür.
+export function revive(s) { const d = newGame(s.hostPid); for (const k in d) if (s[k] === undefined) s[k] = d[k]; advance(s); return s; }
 function advance(s) {
   for (let i = 0; i < 6; i++) {
     if (!['goal', 'elect', 'vote', 'result', 'night'].includes(s.phase) || s.players.some(p => needs(s, p.id))) return;
