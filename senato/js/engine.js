@@ -226,7 +226,7 @@ function shadeBad(s, p, c) {
 function doShade(s, news) {
   for (const x of shuffle(s.shade)) {
     const p = P(s, x.by), q = P(s, x.k === 'sabotaj' ? s.tiles[x.i].o : x.to); if (!q || q.dead || q === p) continue;
-    if (x.k === 'sabotaj') { s.tiles[x.i].dark = s.round + 1; news.push({ k: 'shade', to: q.id, t: `${T[x.i].n} sabote edildi: gelecek tur gelir ve vergi yok. Fail meçhul.` }); secret(s, `${p.name}, ${T[x.i].n} şehrini sabote etti.`); }
+    if (x.k === 'sabotaj') { s.tiles[x.i].dark = s.round + 1; news.push({ k: 'shade', to: q.id, t: `${T[x.i].n} sabote edildi: bu tur gelir ve vergi yok. Fail meçhul.` }); secret(s, `${p.name}, ${T[x.i].n} şehrini sabote etti.`); }
     else if (x.k === 'iftira') { const n = Math.min(2, q.inf); q.inf -= n; news.push({ k: 'shade', to: q.id, t: `${q.name} hakkında çirkin bir iftira dolaşıyor${n ? `: −${n} nüfuz` : ', ama kaybedecek nüfuzu yok'}. Fail meçhul.` }); secret(s, `${p.name}, ${q.name} oyuncusuna iftira attı.`); }
     else if (!q.cards.length || p.dead) news.push({ k: 'shade', t: `${q.name} evinde bir hırsız gezindi, ama eli boş döndü.` });
     else { const [c] = q.cards.splice(rnd(q.cards.length), 1); p.cards.push(c); tell(p, `${q.name} oyuncusundan ${CARDS[c].n} çaldın.`); tell(q, `Gece biri ${CARDS[c].n} kartını çaldı!`, 1); news.push({ k: 'shade', to: q.id, t: `${q.name} bir kartını çaldırdı. Fail meçhul.` }); secret(s, `${p.name}, ${q.name} oyuncusundan ${CARDS[c].n} çaldı.`); }
@@ -255,7 +255,7 @@ function doPresent(s, p, a) {
   if (a.a === 'wait' && p.bot && s.hush) { s.hush.n++; return null; }
   if (a.a === 'expose') {
     const L = s.prevLoot; if (!L?.n || L.p === p.id || P(s, L.p).dead) return 'Defterde bir şey yok.'; const q = P(s, L.p);
-    s.offers = s.offers.filter(o => o.note !== 'sus'); if (!q.dead) { charge(s, q, L.n, 'hazine'); q.rep -= 3; } p.rep++; log(s, `İfşa! ${q.name} konsülken hazineden ${L.n} altın çalmış. 3 itibar kaybetti, ifşa eden 1 itibar kazandı.`); s.players.forEach(z => tell(z, z === q ? `Yakalandın! Konsül hırsızlığını ifşa etti. ${L.n} altını geri ödedin, 3 itibar kaybettin.` : `İfşa! ${q.name} konsülken ${L.n} altın çalmış: −3 itibar.`, 2)); s.flash = { id: uid(), k: 'expose', p: q.id, r: L.n }; s.prevLoot = null; return null;
+    s.offers = s.offers.filter(o => o.note !== 'sus'); if (!q.dead) { charge(s, q, L.n, 'hazine'); q.rep -= 3; } p.rep++; log(s, `İfşa! ${q.name} konsülken hazineden ${L.n} altın çalmış. 3 itibar kaybetti, ifşa eden 1 itibar kazandı.`); s.players.forEach(z => tell(z, z === q ? `Yakalandın! Konsül hırsızlığını ifşa etti. ${L.n} altını geri ödedin, 3 itibar kaybettin.` : `İfşa! ${q.name} konsülken ${L.n} altın çalmış: −3 itibar.`, z === q ? 1 : 2)); s.flash = { id: uid(), k: 'expose', p: q.id, r: L.n }; s.prevLoot = null; return null;
   }
   if (a.a !== 'law' || !s.lawOpts.includes(a.k)) return 'Bir yasa seç.';
   const L = LAWS[a.k]; if (L.t === 'prov' && !PROV[a.x]) return 'Bir eyalet seç.'; if (L.t === 'player' && (!P(s, a.x) || P(s, a.x).dead)) return 'Bir oyuncu seç.';
@@ -263,7 +263,7 @@ function doPresent(s, p, a) {
   else if (a.t === 'steal') { const n = r5(s.treasury / 2); p.cash += n; s.treasury -= n; s.loot.n += n; if (n) { tell(p, `Hazineden ${n} altın çaldın. Sonraki konsül bunu defterde görecek.`); secret(s, `Konsül ${p.name} hazineden ${n} altın çaldı.`); } }
   else if (a.t === 'pot') { // Ortak kasaya kaçırmak: para ortaklığın, suç konsülün.
     const x = pactOf(s, p.id), n = r5(s.treasury / 2); if (!x) return 'Ortağın yok.'; x.pot += n; s.treasury -= n; s.loot.n += n;
-    if (n) { const q = P(s, mate(s, p.id)); tell(p, `Hazineden ortak kasaya ${n} altın kaçırdın. Yakalanırsan bedeli yalnızca sen ödersin.`); tell(q, `Ortağın ${p.name}, hazineden ortak kasaya ${n} altın kaçırdı. Bunu yalnızca ikiniz biliyorsunuz.`, 1); secret(s, `Konsül ${p.name}, hazineden ${q.name} ile ortak kasasına ${n} altın kaçırdı.`); }
+    if (n) { const q = P(s, mate(s, p.id)); tell(p, `Hazineden ortak kasaya ${n} altın kaçırdın. Yakalanırsan −3 itibar ve parayı sen geri ödersin.`); tell(q, `Ortağın ${p.name}, hazineden ortak kasaya ${n} altın kaçırdı. Bunu yalnızca ikiniz biliyorsunuz.`, 1); secret(s, `Konsül ${p.name}, hazineden ${q.name} ile ortak kasasına ${n} altın kaçırdı.`); }
   }
   s.law = { k: a.k, x: L.t ? a.x : null }; log(s, `Konsül ${p.name} bir yasa sundu: ${lawText(s, s.law)}.`); phase(s, 'vote'); return null;
 }
@@ -394,7 +394,7 @@ function deal(s, p, a) {
   } else if (o.k === 'pact') { const e = frozen(s, p, q) || canPact(s, p, q); if (e) return e; s.pacts.push({ id: uid(), m: [q.id, p.id], pot: 0, age: 0 }); log(s, `${q.name} ile ${p.name} ortak oldu.`); [[p, q], [q, p]].forEach(([a, b]) => tell(a, `${b.name} ile ortak oldun. Birbirinize vergi yok, ortak kasanız her tur büyüyecek.`, 1)); }
   else if (o.k === 'oy') {
     const e = vowBad(s, p, o.x) || (o.cash && frozen(s, p, q)); if (e) { drop(); return e; } if (q.cash < o.cash) { drop(); return 'Karşı tarafın altını yetmiyor.'; }
-    q.cash -= o.cash; p.cash += o.cash; p.vow = { x: o.x, w: q.id }; if (s.phase !== 'turn') delete s.sub[p.id]; /* oyunu vermişse yeniden verir */ tell(q, `${p.name} söz verdi: ${vowText(s, o.x)}. Tutarsa da tutmazsa da öğreneceksin.`, 1); log(s, `${q.name} ile ${p.name} fısıldaştı.`); secret(s, `${p.name}, ${q.name} oyuncusuna ${o.cash ? o.cash + ' altına ' : ''}oy sözü verdi: ${vowText(s, o.x)}.`);
+    q.cash -= o.cash; p.cash += o.cash; p.vow = { x: o.x, w: q.id }; if (s.phase !== 'turn') delete s.sub[p.id]; /* oyunu vermişse yeniden verir */ tell(q, `${p.name} söz verdi: ${vowText(s, o.x)}. `.trim(), 1); log(s, `${q.name} ile ${p.name} gizlice anlaştı.`); secret(s, `${p.name}, ${q.name} oyuncusuna ${o.cash ? o.cash + ' altına ' : ''}oy sözü verdi: ${vowText(s, o.x)}.`);
   }
   else if (o.k === 'plot') {
     const z = P(s, o.x), e = plotBad(s, p, q, z); if (e) { drop(); return e; }
@@ -453,7 +453,7 @@ function route(s, p, a) {
   if (a.a === 'claim') { if (!goalDone(s, p)) return 'Ajandan henüz tamam değil.'; p.claimed = true; p.rep += R.goal; log(s, `${p.name} gizli ajandasını tamamladı: +${R.goal} itibar.`); s.flash = { id: uid(), k: 'claim', p: p.id }; return null; }
   if (a.a === 'spy') { // Oylamada, oyunu kilitlemiş birinin oyunu gör
     const q = P(s, a.to), v = s.sub[a.to]; if (s.phase !== 'vote' || !p.cards.includes('casus')) return 'Casus şimdi oynanamaz.'; if (!q || q === p) return 'Birini seç.'; if (!v) return `${q.name} henüz oy vermedi.`;
-    spend(s, p, 'casus'); tell(p, `${q.name}: ${v.v == null ? 'çekimser' : v.v ? 'Evet' : 'Hayır'} (${v.x} nüfuz).`); secret(s, `${p.name}, ${q.name} oyuncusunun oyunu gördü.`); return null;
+    spend(s, p, 'casus'); tell(p, `${q.name}: ${v.v == null ? 'çekimser' : v.v ? 'Evet' : 'Hayır'} (${v.x} nüfuz).`, 1); secret(s, `${p.name}, ${q.name} oyuncusunun oyunu gördü.`); return null;
   }
   // Telefon gördüğü evreyi de yollar: geç kalan seçim yanlış evreye işlenmesin.
   if (a.ph && a.ph !== s.phase) return 'Geç kaldın, oyun ilerledi.';
@@ -497,7 +497,7 @@ export function view(s, id) {
     treasury: inn ? treasury : null, prevLoot: con && prevLoot?.n && prevLoot.p !== id && !P(s, prevLoot.p).dead ? prevLoot : null, lawOpts: inn && s.phase === 'present' ? lawOpts : [],
     players: players.map(p => {
       const { secret, here, plot, vow, asked, held, lent, goal, goalOpts, priv, cash, inf, cards, st, shown, ...q } = p, own = p.id === id;
-      q.repNow = rep(s, p); q.ready = !needs(s, p.id); if (own) q.hand = cards.length; // el sayısı geceyi ele verirdi q.wealth = p.dead ? '' : level(cash);
+      q.repNow = rep(s, p); q.ready = !needs(s, p.id); if (own) q.hand = cards.length; /* el sayısı geceyi ele verirdi */ q.wealth = p.dead ? '' : level(cash);
       if (own) Object.assign(q, { here, plot, vow, asked, held, goal, goalOpts, priv, st, cash, inf, cards }); if (openCash) q.cash = cash; if (end || (s.round > 0 && shown >= s.round)) q.cards = cards; if (end) q.goal = goal;
       return q;
     }) };

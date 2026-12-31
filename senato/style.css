@@ -99,3 +99,4 @@ details{background:var(--bg2);border-radius:13px;padding:0 14px}details[open]{pa
 .act .cards{display:flex;flex-wrap:wrap;gap:8px}.act .card{flex:none;width:auto;min-height:0;height:auto;aspect-ratio:auto;flex-direction:row;display:flex;align-items:center;gap:8px;padding:8px 14px 8px 10px}.act .card svg{width:26px;height:30px;margin:0}
 .opt .nm{display:inline;color:var(--c)}.ppl em .nm::after{content:none!important}
 .fin{text-align:center}.fin .panel{text-align:left}
+.big:not(.sm) .nm{color:inherit}.big:not(.sm) .nm::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px #2a1a1a;margin-right:5px}

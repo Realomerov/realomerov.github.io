@@ -93,6 +93,7 @@ console.log('suikast planı tamam');
 }
 { // denetim: ajanda adı ve el sayısı suikastçıyı ele vermez; kasayla kaçarken ölen parayı götüremez; atlama botları susturmaz
   const s = mk(), p = id => E.P(s, id); s.players.forEach(q => q.cards = []); p('p0').goal = { k: 'hancer' }; p('p0').st.stab = 1; ok(s, 'p0', { a: 'claim' }); assert.ok(!/Brutus/.test(JSON.stringify(E.view(s, 'p1')))); assert.equal(E.view(s, 'p1').players.find(q => q.id === 'p0').hand, undefined);
+  assert.ok(E.view(s, 'p1').players.every(q => ['Fakir', 'Orta', 'Zengin'].includes(q.wealth)));
   s.pacts = [{ id: 'x', m: ['p2', 'p3'], pot: 180, age: 2 }]; elect(s, 'p1'); s.lawOpts = ['af', 'acikoy']; law(s, 'keep'); p('p2').bot = p('p2').ai = true;
   no(s, 'p0', { a: 'force' }); s.since = 0; ok(s, 'p0', { a: 'force' }); assert.ok(E.needs(s, 'p2')); ok(s, 'p2', { a: 'vote', v: false }); s.players.forEach(q => ok(s, q.id, { a: 'ok' }));
   s.round = 6; p('p2').wound = true; p('p0').cards = ['hancer']; p('p1').cards = ['hancer']; const c = p('p3').cash;
