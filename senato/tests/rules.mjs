@@ -1,0 +1,28 @@
+// node senato/tests/rules.mjs — kurallardaki bilinen açıkların kapalı kaldığını sınar.
+import * as E from '../js/engine.js'; import assert from 'node:assert';
+const mk = (n = 4) => { const s = E.newGame('p0'); for (let i = 0; i < n; i++) E.addPlayer(s, { id: 'p' + i, secret: 'x', name: 'O' + i }); E.act(s, 'p0', { a: 'start' }); s.players.forEach(p => E.act(s, p.id, { a: 'goal', i: 0 })); return s; };
+const ok = (s, id, a) => assert.equal(E.act(s, id, a), null, JSON.stringify(a)), no = (s, id, a) => assert.ok(E.act(s, id, a), 'izin verildi: ' + JSON.stringify(a));
+const turns = s => { while (s.phase === 'turn') { s.players.forEach(p => p.cash = 1000); E.act(s, s.cur, E.plain(s, E.P(s, s.cur))); } };
+const elect = (s, to) => { turns(s); assert.equal(s.phase, 'elect'); s.players.forEach(p => ok(s, p.id, { a: 'elect', to })); assert.equal(s.consul, to); };
+const law = (s, t) => { const k = s.lawOpts[0]; ok(s, s.consul, { a: 'law', k, x: { evergi: 'S', tesvik: 'S', surgun: 'p3', sorgu: 'p3' }[k], t }); };
+const rest = s => { for (const ph of ['vote', 'result', 'night']) { const r = s.round; s.players.forEach(p => s.phase === ph && s.round === r && ok(s, p.id, E.plain(s, p))); } };
+{ // 1. konsül çalar, 2. konsül görüp susar, 3. konsül göremez
+  const s = mk(); elect(s, 'p0'); s.treasury = 400; law(s, 'steal'); rest(s); turns(s); law(s, 'keep'); rest(s);
+  assert.equal(E.view(s, 'p1').prevLoot, null); elect(s, 'p1');
+  assert.deepEqual(E.view(s, 'p1').prevLoot, { p: 'p0', n: 200 }); for (const q of ['p0', 'p2', 'p3']) { const v = E.view(s, q); assert.equal(v.prevLoot, null); assert.equal(v.treasury, null); assert.ok(!('loot' in v) && !('hist' in v) && !('hush' in v)); }
+  ok(s, 'p0', { a: 'offer', k: 'trade', to: 'p1', give: { cash: 100 }, get: {} }); ok(s, 'p1', { a: 'accept', id: s.offers[0].id });
+  law(s, 'keep'); rest(s); turns(s); law(s, 'keep'); rest(s); elect(s, 'p2');
+  assert.equal(E.view(s, 'p2').prevLoot, null, '3. konsül görmemeli'); no(s, 'p2', { a: 'expose' }); assert.ok(!s.log.some(l => /çal/.test(l.t))); assert.ok(s.hist.some(h => /sustu/.test(h.t)));
+}
+{ // ifşa: hırsız −3, ifşa eden +1; ikinci kez ifşa edilemez
+  const s = mk(); elect(s, 'p0'); s.treasury = 400; law(s, 'steal'); rest(s); turns(s); law(s, 'keep'); rest(s); elect(s, 'p1'); const a = E.P(s, 'p0').rep, b = E.P(s, 'p1').rep; ok(s, 'p1', { a: 'expose' }); assert.equal(E.P(s, 'p0').rep, a - 3); assert.equal(E.P(s, 'p1').rep, b + 1); no(s, 'p1', { a: 'expose' });
+}
+{ // ödünç limanla ajanda açılamaz; tur başında da elindeyse açılır
+  const s = mk(), p = E.P(s, 'p0'); p.goal = { k: 'liman' }; s.tiles[5].o = 'p0'; s.tiles[15].o = 'p1'; ok(s, 'p1', { a: 'offer', k: 'trade', to: 'p0', give: { tiles: [15] }, get: {} }); ok(s, 'p0', { a: 'accept', id: s.offers[0].id }); no(s, 'p0', { a: 'claim' });
+  elect(s, 'p2'); law(s, 'keep'); rest(s); ok(s, 'p0', { a: 'claim' });
+}
+{ // boş kasayı danışıklı kaçırmak ajandayı açmaz; yasa sonucu açıkken pazarlık kapalı
+  const s = mk(); ok(s, 'p0', { a: 'offer', k: 'pact', to: 'p1' }); ok(s, 'p1', { a: 'accept', id: s.offers[0].id }); elect(s, 'p2'); law(s, 'keep'); s.players.forEach(p => ok(s, p.id, { a: 'vote', v: null })); no(s, 'p0', { a: 'offer', k: 'trade', to: 'p3', give: { cash: 10 }, get: {} });
+  s.players.forEach(p => ok(s, p.id, { a: 'ok' })); s.players.forEach(p => ok(s, p.id, { a: 'night', steal: p.id === 'p0' })); assert.equal(E.P(s, 'p0').st.loot, 0);
+}
+console.log('kurallar tamam');

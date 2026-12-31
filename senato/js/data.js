@@ -22,28 +22,28 @@ export const T = [
   O, E, C('M', 'Memphis', 'MEM'), E, L('Faros Limanı', 'FAR'), C('M', 'Teb', 'TEB'), O, E, C('M', 'İskenderiye', 'İSK'),
 ];
 export const CARDS = {
-  hancer: { n: 'Hançer', q: 6, d: 'Gece birine at. Aynı kişiye 2 hançer gelirse suikast başarılı olur.' },
-  casus: { n: 'Casus', q: 4, d: 'Sıranda birinin parasını ve kartlarını, oylamada birinin oyunu gör.' },
-  iftira: { n: 'İftira', q: 3, d: 'Bir rakip 2 nüfuz kaybeder. Kimin yaptığı bilinmez.' },
-  sabotaj: { n: 'Sabotaj', q: 3, d: 'Bir şehir gelecek turun sonuna kadar gelir ve vergi getirmez.' },
-  veto: { n: 'Veto', q: 2, d: 'Geçen yasayı iptal et.' },
-  cifte: { n: 'Çifte Oy', q: 2, d: 'Bu oylamada harcadığın nüfuz iki kat sayılır.' },
-  kalkan: { n: 'Kalkan', q: 2, d: 'Suikasta uğrarsan bir hançeri kendiliğinden durdurur.' },
-  hirsiz: { n: 'Hırsız', q: 2, d: 'Bir rakipten rastgele bir kart çal.' },
+  hancer: { n: 'Hançer', q: 6, d: 'Gece birine at. Aynı kişiye 2 hançer gelirse suikast başarılı olur.', s: 'Küçük, sessiz ve çok ikna edici.' },
+  casus: { n: 'Casus', q: 4, d: 'Sıranda birinin parasını ve kartlarını, oylamada birinin oyunu gör.', s: 'Duvarların kulağı var, maaşını sen ödüyorsun.' },
+  iftira: { n: 'İftira', q: 3, d: 'Bir rakip 2 nüfuz kaybeder. Kimin yaptığı bilinmez.', s: 'Doğru olması gerekmez, hızlı olması yeter.' },
+  sabotaj: { n: 'Sabotaj', q: 3, d: 'Bir şehir gelecek turun sonuna kadar gelir ve vergi getirmez.', s: 'Lamba devrilmiş. Yine.' },
+  veto: { n: 'Veto', q: 2, d: 'Geçen yasayı iptal et.', s: 'Latincesi kısa: istemiyorum.' },
+  cifte: { n: 'Çifte Oy', q: 2, d: 'Bu oylamada harcadığın nüfuz iki kat sayılır.', s: 'Bir senatör, iki vicdan.' },
+  kalkan: { n: 'Kalkan', q: 2, d: 'Suikasta uğrarsan bir hançeri kendiliğinden durdurur.', s: 'Dostluk güzel, bronz daha güzel.' },
+  hirsiz: { n: 'Hırsız', q: 2, d: 'Bir rakipten rastgele bir kart çal.', s: 'Kalabalıkta çarpışan o kibar adam.' },
 };
 export const LAWS = {
-  zengin: { n: 'Zenginden Al', d: 'En zengin oyuncu, en fakir oyuncuya 200 altın öder.' },
-  evergi: { n: 'Eyalet Vergisi', t: 'prov', d: 'Seçilen eyaletteki her şehir için sahibi hazineye 75 altın öder.' },
-  tesvik: { n: 'Eyalet Teşviki', t: 'prov', d: 'Seçilen eyalette vergiler 2 tur iki katına çıkar.' },
-  kamu: { n: 'Kamulaştırma', d: 'En çok şehri olan, en ucuz şehrini değerine bankaya satar.' },
-  surgun: { n: 'Sürgün Fermanı', t: 'player', d: 'Seçilen oyuncu gelecek tur zar atamaz.' },
-  sorgu: { n: 'Soruşturma', t: 'player', d: 'Seçilen oyuncunun kartları gelecek turun sonuna kadar herkese açık.' },
-  barista: { n: 'Hançer Yasağı', d: 'Bu gece suikast yapılamaz.' },
-  denetim: { n: 'Kasa Denetimi', d: 'Bütün ortak kasaların yarısı hazineye gider.' },
-  af: { n: 'Vergi Affı', d: 'Gelecek tur kimse şehir vergisi ödemez.' },
-  seffaf: { n: 'Şeffaflık', d: 'Gelecek turun sonuna kadar herkesin parası açık.' },
-  acikoy: { n: 'Açık Oylama', d: 'Gelecek turun oylamasında kimin ne dediği açıklanır.' },
-  senlik: { n: 'Halk Şenliği', d: 'Herkes hazineye 50 altın öder. Konsül 1 ek itibar kazanır.' },
+  zengin: { n: 'Zenginden Al', d: 'En zengin oyuncu, en fakir oyuncuya 200 altın öder.', s: 'Adalet, en çok fakirken güzel görünür.' },
+  evergi: { n: 'Eyalet Vergisi', t: 'prov', d: 'Seçilen eyaletteki her şehir için sahibi hazineye 75 altın öder.', s: 'Eyaletler Roma için vardır. Roma da kasa için.' },
+  tesvik: { n: 'Eyalet Teşviki', t: 'prov', d: 'Seçilen eyalette vergiler 2 tur iki katına çıkar.', s: 'Bu yasadan çıkarım yok, diyen herkesin orada bir şehri var.' },
+  kamu: { n: 'Kamulaştırma', d: 'En çok şehri olan, en ucuz şehrini değerine bankaya satar.', s: 'Kamu yararına. Hangi kamu, sorma.' },
+  surgun: { n: 'Sürgün Fermanı', t: 'player', d: 'Seçilen oyuncu gelecek tur zar atamaz.', s: 'Deniz havası iyi gelir.' },
+  sorgu: { n: 'Soruşturma', t: 'player', d: 'Seçilen oyuncunun kartları gelecek turun sonuna kadar herkese açık.', s: 'Saklayacak bir şeyin yoksa niye terliyorsun?' },
+  barista: { n: 'Hançer Yasağı', d: 'Bu gece suikast yapılamaz.', s: 'Togaların altı aranacak.' },
+  denetim: { n: 'Kasa Denetimi', d: 'Bütün ortak kasaların yarısı hazineye gider.', s: 'Dostların hesabı olmaz, demişlerdi.' },
+  af: { n: 'Vergi Affı', d: 'Gelecek tur kimse şehir vergisi ödemez.', s: 'Halk sever. Hazine ağlar.' },
+  seffaf: { n: 'Şeffaflık', d: 'Gelecek turun sonuna kadar herkesin parası açık.', s: 'Herkes keseleri masaya koysun.' },
+  acikoy: { n: 'Açık Oylama', d: 'Gelecek turun oylamasında kimin ne dediği açıklanır.', s: 'Dostunu bu gece tanırsın.' },
+  senlik: { n: 'Halk Şenliği', d: 'Herkes hazineye 50 altın öder. Konsül 1 ek itibar kazanır.', s: 'Ekmek, sirk ve faturası.' },
 };
 export const GOALS = {
   dort: { n: 'Gezgin Tüccar', d: '4 farklı eyalette şehrin olsun.' },
@@ -57,3 +57,13 @@ export const GOALS = {
 };
 export const COLORS = ['#e0482f', '#2c8fe0', '#e5a51a', '#8a4fbf'];
 export const R = { cash: 1000, inf: 3, win: 15, safe: 4, crisis: 7, trib: 60, rent: 0.4, hand: 4, goal: 5, max: 4, min: 3 };
+// Gece haberlerinin ağzı
+export const SAY = {
+  calm: ['Roma bu gece sessizdi. Bu hiç iyiye işaret değil.', 'Bekçiler hiçbir şey görmedi. Bekçilere de kimse inanmadı.', 'Herkes evindeydi. Herkes bunu üst üste iki kez söyledi.', 'Bu gece yalnızca kediler kavga etti.'],
+  stab: ['Sen de mi?', 'Togalar yıkamada, senatörler yasta.', 'Cenazede en çok ağlayan, en yakınında durandı.'],
+  fail: ['Tek başına gelen, tek başına anlatır.', 'Plan iki kişilikti. Gelen bir kişi.', 'Bıçak düştü, sesi bütün Forum duydu.'],
+  snake: ['Tokalaştıktan sonra parmaklarını say.', 'Kasada yalnızca bir not vardı: “Kişisel algılama.”', 'Dostluk bitti, faizi kaldı.'],
+  burn: ['İki tilki, bir kümes, sıfır tavuk.', 'Birbirlerini kapıda kasayla yakaladılar.'],
+  cand: ['Heykeltıraş çağrıldı. Bıçakçı da.', 'Herkes tebrik ediyor. Kimse gülmüyor.'],
+  fall: ['Taç denendi, büyük geldi.', 'Heykelin yalnızca ayakları bitmişti.'],
+};

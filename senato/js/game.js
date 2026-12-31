@@ -10,22 +10,25 @@ export const saved = () => LS.get('ses');
 export const lastName = () => LS.get('ad') || '';
 
 export async function host(name) { const id = rid(10), code = rid(5), secret = rid(16); S = E.newGame(id); const e = E.addPlayer(S, { id, secret, name }); if (e) return e; LS.set('ad', name); await open({ code, id, secret, name, host: true }); }
+// Tek başına: üç botla hemen başlar.
+export async function solo(name) { const e = await host(name || 'Sen'); if (e) return e; for (const a of ['bot', 'bot', 'bot', 'start']) E.act(S, G.ses.id, { a }); commit(); }
 export async function join(code, name) { code = code.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 5) return 'Masa kodu 5 karakterdir.'; if (!name.trim()) return 'İsim yaz.'; LS.set('ad', name); await open({ code, id: rid(10), secret: rid(16), name: name.trim(), host: false }); }
 export async function resume() { const s = saved(); if (!s) return; if (s.host) { S = LS.get('masa'); if (!S || S.hostPid !== s.id) { LS.set('ses', null); return; } } await open(s); }
 async function open(ses) {
   close(true); G.ses = ses; G.view = null; G.lost = false; G.waiting = !ses.host; LS.set('ses', ses); startAt = lastHb = Date.now(); seenAt = {};
   if (ses.host) { G.view = E.view(S, ses.id); save(); G.on.view(); }
+  if (!window.mqtt) { G.up = true; tick = setInterval(beat, 450); G.on.status(); return; } // çevrimdışı deneme sürümü
   net = new Net(ses.code, recv, (up, fresh) => { G.up = up; if (fresh) { if (G.ses.host) publish(true); else hello(); } G.on.status(); });
   net.sub('hb'); if (ses.host) net.sub('up'); else { net.sub('v/' + ses.id); net.sub('m/' + ses.id); }
-  tick = setInterval(beat, 1000); await net.start();
+  tick = setInterval(beat, 450); await net.start();
 }
 export function close(keep) { clearInterval(tick); if (net) { if (!keep && !G.ses?.host) send({ a: 'leave' }); const n = net; setTimeout(() => n.stop(), keep ? 0 : 400); net = null; } queue = []; G.up = false; if (!keep) { LS.set('ses', null); G.ses = G.view = null; } }
 const save = () => LS.set('masa', S);
 const hello = () => net?.pub('up', { t: 'hello', id: G.ses.id, secret: G.ses.secret, name: G.ses.name });
 
 /* ---------- masa sahibi ---------- */
-function publish(all) { net.pub('full', S, true); hb(); for (const p of S.players) if (!p.bot && p.id !== G.ses.id) net.pub('v/' + p.id, { e: S.epoch, n: S.ver, v: E.view(S, p.id) }, true); }
-const hb = () => net.pub('hb', { e: S.epoch, n: S.ver, h: G.ses.id }, true);
+function publish(all) { if (!net) return; net.pub('full', S, true); hb(); for (const p of S.players) if (!p.bot && p.id !== G.ses.id) net.pub('v/' + p.id, { e: S.epoch, n: S.ver, v: E.view(S, p.id) }, true); }
+const hb = () => net?.pub('hb', { e: S.epoch, n: S.ver, h: G.ses.id }, true);
 function commit() { S.ver++; save(); G.view = E.view(S, G.ses.id); publish(); G.on.view(); }
 function hostRecv(t, m) {
   if (t !== 'up' || !m.id) return; let p = E.P(S, m.id);
@@ -51,7 +54,7 @@ function hostBeat(now) {
     const bots = S.players.filter(p => p.bot), b = bots.find(p => E.needs(S, p.id)), k = S.round + S.phase + S.cur;
     const d = bots.find(p => S.offers.some(o => o.to === p.id)) || (dealRound !== k && bots.length ? bots[Math.floor(Math.random() * bots.length)] : null); dealRound = k;
     const m = d && botDeal(S, d); if (m && !E.act(S, d.id, m)) ch = true;
-    else if (b) { const e = E.act(S, b.id, botMove(S, b)); if (e) E.act(S, b.id, E.plain(S, b)); ch = true; botAt = now + (S.phase === 'turn' ? 1500 : 500); }
+    else if (b) { const e = E.act(S, b.id, botMove(S, b)); if (e) E.act(S, b.id, E.plain(S, b)); ch = true; botAt = now + (S.phase === 'turn' || S.hush ? 900 : 350); }
   }
   if (ch) commit(); else if (now - lastHb > 5000) { lastHb = now; hb(); }
 }
@@ -73,8 +76,8 @@ function recv(t, m, retained) {
   }
 }
 function beat() {
-  const now = Date.now(); if (!net) return; if (G.ses.host) return hostBeat(now);
-  if (now % 5000 < 1000) { if (G.view) net.pub('up', { t: 'ping', id: G.ses.id, secret: G.ses.secret, n: G.view.ver }); else hello(); }
+  const now = Date.now(); if (!G.ses) return; if (G.ses.host) return hostBeat(now);
+  if (now % 5000 < 450) { if (G.view) net.pub('up', { t: 'ping', id: G.ses.id, secret: G.ses.secret, n: G.view.ver }); else hello(); }
   for (const x of queue) if (now - x.at > 2500) { x.at = now; net.pub('up', x.m); }
   const lost = !!G.view && G.up && now - lastHb > 20000; if (lost !== G.lost) { G.lost = lost; G.on.status(); }
   if (G.waiting && now - startAt > 20000 && !G.view) { G.waiting = false; G.on.status(); }

@@ -41,7 +41,12 @@ export function botMove(s, p) {
     if (l.k === 'barista') v += p.cand || D === p ? 60 : D.cand ? -60 : 0; if (l.k === 'denetim') v += pactOf(s, p.id) ? -40 : 25; if (l.k === 'af') v += cities(s, p.id).length > 4 ? -25 : 25; if (l.k === 'senlik') v += con ? 25 : -25; return v;
   };
   if (s.phase === 'present') {
-    if (s.prevLoot?.n && s.prevLoot.p !== p.id && !P(s, s.prevLoot.p).dead && rnd() < 0.7) return { a: 'expose' };
+    const L = s.prevLoot;
+    if (L?.n && L.p !== p.id && !P(s, L.p).dead && !s.hush?.ok) { // Önce sus payı iste; olmazsa ifşa et.
+      if (!s.hush && L.n >= 60 && rnd() < 0.65) return { a: 'offer', k: 'trade', to: L.p, get: { cash: Math.round(L.n / 20) * 10 }, note: 'sus' };
+      if (s.hush && s.hush.n < 14 && s.offers.some(o => o.id === s.hush.id)) return { a: 'wait' };
+      return { a: 'expose' };
+    }
     const mk = k => ({ k, x: LAWS[k].t === 'player' ? D.id : LAWS[k].t === 'prov' ? best(Object.keys(PROV), g => score({ k, x: g })) : null }), l = best(s.lawOpts.map(mk), score);
     return { a: 'law', ...l, t: s.treasury >= 100 ? (rnd() < 0.45 ? 'steal' : rnd() < 0.6 ? 'share' : 'keep') : 'keep' };
   }
@@ -57,6 +62,7 @@ export function botDeal(s, p) {
   if (o) {
     const q = P(s, o.from);
     if (o.k === 'pact') return { a: !pactOf(s, p.id) && !pactOf(s, q.id) && p.traitor < s.round && q.traitor < s.round && rep(s, q) < 15 ? 'accept' : 'refuse', id: o.id };
+    if (o.k === 'trade' && s.prevLoot?.p === p.id && s.consul === q.id && !o.get.tiles.length && !o.get.inf && o.get.cash <= Math.min(p.cash, s.prevLoot.n)) return { a: 'accept', id: o.id }; // sus payı
     if (o.k === 'split') return { a: rnd() < 0.6 ? 'accept' : 'refuse', id: o.id };
     const w = (x, get) => x.cash + x.inf * 130 + x.cards.length * 110 + x.tiles.reduce((a, i) => a + value(s, i) * (get ? 1.1 + same(s, p.id, i) * 0.45 : 1.5 + same(s, p.id, i) * 0.4) + 60, 0);
     // Karşı tarafa eyalet tamamlatmak pahalıdır.
