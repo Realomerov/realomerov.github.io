@@ -502,7 +502,7 @@ export function act(s, id, a) {
   catch (x) { console.error(x); for (const k in s) delete s[k]; Object.assign(s, JSON.parse(old)); return 'Bu hamle yapılamadı.'; }
 }
 // Eski sürümle başlamış kaydı yeni kurallara uydurur ve takılı kaldıysa yürütür.
-export function revive(s) { const d = newGame(s.hostPid); for (const k in d) if (s[k] === undefined) s[k] = d[k]; s.deck = s.deck.filter(c => CARDS[c]); s.players.forEach(p => { p.cards = p.cards.filter(c => CARDS[c]); if (p.ai && s.phase !== 'lobby') p.mind ??= pick(Object.keys(MINDS)); p.hp ??= p.wound ? R.hp - 1 : R.hp; }); 
+export function revive(s) { const d = newGame(s.hostPid); for (const k in d) if (s[k] === undefined) s[k] = d[k]; s.deck = s.deck.filter(c => CARDS[c]); s.players.forEach(p => { p.cards = p.cards.filter(c => CARDS[c]); if (p.ai && s.phase !== 'lobby') p.mind ??= pick(Object.keys(MINDS)); p.hp = Math.min(R.hp, p.hp ?? (p.wound ? R.hp - 1 : R.hp)); }); 
   s.log = s.log.filter(l => !/ gizlice anlaştı\.$|Neyin el değiştirdiği bilinmiyor/.test(l.t)); // eski kayıttaki sızıntılar
   // Kaldırılan yasalar eski kayıtta duruyorsa yerine geçerli bir yasa konur.
   const L = Object.keys(LAWS); if (s.law && !LAWS[s.law.k]) s.law = { k: 'af', x: null }; if (s.lawOpts?.some(k => !LAWS[k])) s.lawOpts = shuffle(L.filter(k => k !== 'denetim')).slice(0, 2);

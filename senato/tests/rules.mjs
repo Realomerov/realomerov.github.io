@@ -102,15 +102,15 @@ console.log('suikast planı tamam');
   assert.ok(p('p2').dead); assert.ok(p('p3').cash >= c + 180); const K = s.last.news.map(n => n.k); assert.ok(K.indexOf('snake') < K.indexOf('stab')); console.log('denetim tamam');
   const t = E.newGame('a'); E.addPlayer(t, { id: 'a', name: 'cicero' }); ok(t, 'a', { a: 'bots', n: 6 }); assert.ok(E.addPlayer(t, { id: 'b', name: 'CİCERO' })); assert.equal(t.players.length, 7);
 }
-{ // 3 kalp, 3 hançer, kalkan, kart değiştir, 1. tur yasağı, reddedilen plan
+{ // 2 kalp, 3 hançer, kalkan, kart değiştir, 1. tur yasağı, reddedilen plan
   const s = mk(5), p = id => E.P(s, id), ids = ['p0', 'p1', 'p2'];
   no(s, 'p0', { a: 'offer', k: 'plot', to: 'p1', x: 'p4' }); const night = () => { if (s.phase === 'turn') turns(s); if (s.phase === 'elect') s.players.forEach(q => ok(s, q.id, { a: 'elect', to: null })); s.lawOpts = ['af', 'barista']; law(s, 'keep'); for (const f of ['vote', 'result']) s.players.forEach(q => s.phase === f && ok(s, q.id, f === 'vote' ? { a: 'vote', v: null } : { a: 'ok' })); assert.equal(s.phase, 'night'); };
   const stab = l => { night(); p('p4').cards = p('p4').cards.filter(c => c !== 'kalkan'); s.players.forEach(q => { if (l.includes(q.id)) q.cards = ['hancer']; }); const r = p('p4').rep; [...s.players].forEach(q => ok(s, q.id, { a: 'night', dagger: l.includes(q.id) ? 'p4' : null })); return r - p('p4').rep; };
   night(); p('p0').cards = ['hancer', 'casus']; no(s, 'p0', { a: 'night', dagger: 'p4' }); no(s, 'p0', { a: 'night', swap: 'veto' }); s.deck = ['sabotaj']; ok(s, 'p0', { a: 'night', swap: 'casus' }); s.players.slice(1).forEach(q => ok(s, q.id, { a: 'night' })); assert.ok(p('p0').cards.includes('sabotaj')); assert.ok(!s.players.some(q => q.cards.includes('cifte')));
-  assert.equal(stab(ids.slice(0, 2)), 4); assert.equal(p('p4').hp, 2); assert.equal(stab(ids), 6); assert.equal(p('p4').hp, 1); assert.ok(!p('p4').dead); // 4. turdan önce son kalp gitmez
+  assert.equal(stab(ids.slice(0, 2)), 4); assert.equal(p('p4').hp, 1); p('p4').hp = 2; assert.equal(stab(ids), 6); assert.equal(p('p4').hp, 1); assert.ok(!p('p4').dead); // 4. turdan önce son kalp gitmez
   ok(s, 'p0', { a: 'offer', k: 'plot', to: 'p1', x: 'p4' }); no(s, 'p0', { a: 'offer', k: 'plot', to: 'p2', x: 'p4' }); ok(s, 'p1', { a: 'refuse', id: s.offers[0].id }); no(s, 'p0', { a: 'offer', k: 'plot', to: 'p1', x: 'p4' }); ok(s, 'p0', { a: 'offer', k: 'plot', to: 'p2', x: 'p4' });
   s.round = 5; assert.equal(stab(ids.slice(0, 2)), 4); assert.ok(p('p4').dead); console.log('kalp tamam');
-  const o = mk(); o.players.forEach(q => { delete q.hp; q.cards.push('cifte'); }); o.players[0].wound = true; E.revive(o); assert.equal(o.players[0].hp, 2); assert.equal(o.players[1].hp, 3); assert.ok(!o.players.some(q => q.cards.includes('cifte')));
+  const o = mk(); o.players.forEach(q => { delete q.hp; q.cards.push('cifte'); }); o.players[0].wound = true; E.revive(o); assert.equal(o.players[0].hp, 1); assert.equal(o.players[1].hp, 2); o.players[1].hp = 3; E.revive(o); assert.equal(o.players[1].hp, 2); /* eski 3 kalpli kayıt */ assert.ok(!o.players.some(q => q.cards.includes('cifte')));
 }
 { // bot kişiliği oyun boyunca gizli, sonda açık; yeni alınan şehir aynı sırada gelişmez
   const s = E.newGame('p0'); E.addPlayer(s, { id: 'p0', secret: 'x', name: 'A' }); ok(s, 'p0', { a: 'bots', n: 3 }); ok(s, 'p0', { a: 'start' }); assert.ok(s.players.slice(1).every(q => q.mind) && !s.players[0].mind); assert.ok(!/"mind"|"grudge"/.test(JSON.stringify(E.view(s, 'p0'))));
@@ -127,7 +127,7 @@ console.log('suikast planı tamam');
   day('hatip', () => ({}), (s, p, q, go) => { const n = p.inf; go(); assert.equal(p.inf, n + 2); });
   day('santaj', q => ({ to: q.id }), (s, p, q, go) => { q.cash = 90; go(); assert.equal(q.cash, 0); assert.equal(p.cash, 1090); });
   day('mimar', () => ({ i: 1 }), (s, p, q, go) => { no(s, p.id, { a: 'card', k: 'mimar', i: 1 }); s.tiles[1].o = p.id; p.pos = 5; const d = E.devCost(s, 1, p.id); go(); assert.equal(s.tiles[1].l, 1); assert.equal(p.cash, 1000 - d); });
-  const s = mk(), [a, b, c] = s.players; s.phase = 'night'; s.sub = {}; s.cur = null; s.round = 3; a.cards = ['fitne']; b.cards = ['hekim']; b.hp = 1; c.cards = ['hekim']; c.hp = 3; s.pacts = [{ id: 'x', m: [b.id, c.id], pot: 100, age: 2 }];
+  const s = mk(), [a, b, c] = s.players; s.phase = 'night'; s.sub = {}; s.cur = null; s.round = 3; a.cards = ['fitne']; b.cards = ['hekim']; b.hp = 1; c.cards = ['hekim']; c.hp = 2; s.pacts = [{ id: 'x', m: [b.id, c.id], pot: 100, age: 2 }];
   const N = (p, card) => ({ a: 'night', card }); no(s, c.id, N(c, { k: 'hekim' })); no(s, b.id, N(b, { k: 'fitne', to: a.id })); ok(s, a.id, N(a, { k: 'fitne', to: b.id })); ok(s, b.id, N(b, { k: 'hekim' })); for (const p of s.players) if (s.phase === 'night' && !s.sub[p.id]) ok(s, p.id, { a: 'night' });
   assert.equal(b.hp, 2); assert.equal(s.pacts.length, 1); assert.equal(s.pacts[0].pot, 100); assert.ok(E.cold(s, b.id)); s.round++; assert.ok(!E.cold(s, b.id)); assert.ok(s.last.news.some(n => /fitne/.test(n.t)) && !s.last.news.some(n => n.t.includes(a.name) && /fitne/.test(n.t))); console.log('yeni kartlar tamam');
 }
