@@ -387,7 +387,7 @@ function doNight(s) {
     s.pacts = s.pacts.filter(y => y !== x); th.forEach(id => P(s, id).traitor = s.round + 2);
     const [a, b] = x.m.map(id => P(s, id));
     if (th.length === 2) news.push({ k: 'burn', t: `${a.name} ve ${b.name} aynı gece birbirini satmaya kalktı. ${x.pot} altınlık ortak kasa yandı.` });
-    else { const h = P(s, th[0]), v = h === a ? b : a; v.grudge = h.id; h.cash += x.pot; if (x.pot >= 100) h.st.loot++; news.push({ k: 'snake', to: v.id, z: { id: uid(), k: 'kacan', a: h.id, b: v.id, n: x.pot }, t: `${h.name}, ortağı ${v.name} oyuncusunu sattı ve ${x.pot} altınlık kasayı kaçırdı.` }); }
+    else { const h = P(s, th[0]), v = h === a ? b : a; v.grudge = h.id; h.cash += x.pot; if (x.pot >= 100) h.st.loot++; news.push({ k: 'snake', to: v.id, z: { id: uid(), k: 'kacan', a: h.id, b: v.id, n: x.pot }, t: `${h.name}, ortağı ${v.name} oyuncusunu sattı${x.pot ? ` ve ${x.pot} altınlık kasayı kaçırdı` : ', ama ortak kasa boştu'}.` }); }
   }
   for (const v of alive(s)) if (v.fell) { s.deck = shuffle([...s.deck, ...v.cards]); v.cards = []; kill(s, v, true); }
   doShade(s, news);

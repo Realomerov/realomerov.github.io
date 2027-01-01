@@ -175,7 +175,7 @@ function panel(v, m, mine) {
   }
   if (v.phase === 'result') { // Sonucu sayım sahnesi söyler, burada yinelenmez. Yalnızca veto edebilenin kararı kalır.
     if (!mine || Z.waiting()) return ''; if (!vetom(v, m)) return `<p class="mut">${v.out.pass ? 'Yasa yürürlüğe giriyor…' : ''}</p>`;
-    return `<h3>Veto kartın var</h3><p><b>${esc(E.lawText(v, v.law))}.</b> ${lawMe(v, m, v.law)}</p><p>Mührü basarsan yasa iptal olur, kimin bastığı bilinmez.</p><div class="row pin">${act({ a: 'ok' }, 'Geçsin')}${act({ a: 'ok', veto: true }, 'Veto et', 'no')}</div>`; }
+    return `<h3>Veto kartın var</h3><p><b>${esc(E.lawText(v, v.law))}.</b> ${lawMe(v, m, v.law)}</p><p>Mührü basarsan yasa iptal olur, kimin bastığı bilinmez.${v.players.filter(p => !p.bot && !p.dead).length > 1 ? ' Yarım dakika içinde seçmezsen yasa geçer.' : ''}</p><div class="row pin">${act({ a: 'ok' }, 'Geçsin')}${act({ a: 'ok', veto: true }, 'Veto et', 'no')}</div>`; }
   if (v.phase === 'night' && mine) {
     // Plan hazırsa tek soru var: sözünü tutacak mısın?
     if (m.plot && m.cards.includes('hancer') && !E.barred(v) && !U.alt) return `<h3>Planın: ${N(m.plot.w)} ile birlikte ${N(m.plot.x)}</h3><p>${E.need(v) > 1 ? 'Aynı kişiye 2 hançer gerek. Tek kalırsan −2 itibar.' : 'Tek hançer yeter.'}</p><div class="pin col">${act({ a: 'night', dagger: m.plot.x, steal: false, snitch: false, swap: null, card: null }, `Hançeri at: ${esc(E.P(v, m.plot.x).name)}`, 'b wide')}${btn({ u: { alt: true, nk: null } }, 'Başka bir şey yap', 'wide')}</div>`;
