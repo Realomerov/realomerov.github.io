@@ -299,7 +299,7 @@ function finish(v) {
   sheet = sheet?.k === 'rules' || (sheet?.k === 'news' && V()?.phase === 'end') ? sheet : null; if (key !== 'end') { $('#toasts').replaceChildren(); news = []; } const w = v.result.rows[0]; shell('end', `<div class="home fin"><div class="crown">${pawn(E.P(v, w.id).color)}</div><h1>Yeni Sezar: <span style="font-size:min(40px,${(112 / E.P(v, w.id).name.length).toFixed(1)}vw)">${N(w.id)}</span></h1><p>${v.result.how === 'itibar' ? 'Son Tur’u atlattı ve Roma’yı aldı.' : 'Roma’da ayakta kalan son kişi.'}</p><div class="panel">${v.result.rows.map((r, i) => `<div class="rank ${i ? '' : 'w'}${r.id === v.me ? ' ben' : ''}">${pawn(E.P(v, r.id).color)}<div><b>${N(r.id)}</b><br>${r.dead ? `${r.dead}. turda elendi` : `${r.cash} altın`}. ${MINDS[r.mind] ? `Kişiliği: <b class="hit">${MINDS[r.mind].n}.</b> ${MINDS[r.mind].d}` : `Ajandası: ${GOALS[r.goal.k].n}${r.claimed ? ' (tamam)' : ''}`}</div><b>${String(r.rep).replace('-', '−')}</b></div>`).join('')}${v.me === v.hostPid ? act({ a: 'again' }, 'Aynı masada yeniden oyna', 'b') : '<p>Masayı kuran yeni oyun başlatabilir.</p>'}${btn({ f: 'exit' }, 'Masadan çık')}</div><div class="panel"><h2>Bütün sırlar</h2>${(L => L(h => !dull(h)) + `<details><summary>Kim neye oy verdi?</summary>${L(dull)}</details>`)(f => v.result.hist.filter(f).map(h => `<p class="line"><b>${h.r}. tur</b> ${rich(h.t)}</p>`).join(''))}</div></div>`);
 }
 /* ---------- olaylar ---------- */
-let stamp = '', leftAt = 0, wasMine = false, capT;
+let yeni = false, stamp = '', leftAt = 0, wasMine = false, capT;
 G.on.view = () => {
   const v = V(); err = ''; if (v) {
     if (v.phase === 'lobby' && sheet?.k === 'news') sheet = null; // yeni oyun kuruldu: eski gecenin haberi kapanır
@@ -320,7 +320,7 @@ G.on.view = () => {
     geceBekle = false; showNews();
     const mine = E.needs(v, v.me); if (mine && !wasMine) navigator.vibrate?.(90); wasMine = mine;
     if (v.phase === 'turn' && v.cur === v.me && v.stage !== 'roll') logAt = v.log.at(-1)?.i ?? null; if (v.phase === 'goal') logAt = null;
-  } render(); drawSheet(); if (v) moves(v);
+  } yeni = true; render(); drawSheet(); if (v) moves(v); yeni = false; if (v && key === 'game' && me()) posta(v, me()); // mektup, aynı anda gelen sahneden sonra açılır
 };
 /* ---------- hareketler: olay, olduğu yerde görünür ---------- */
 // Hangi olay hangi sahneyi açar
@@ -385,7 +385,7 @@ function posta(v, m) {
   perde();
   const e = $('#mek'), k = $('#kose'); if (!e) return; const L = v.offers.filter(o => o.to === v.me), mine = E.needs(v, v.me) && ['turn', 'present', 'goal'].includes(v.phase); // oylamada ve gece mektup öne çıkar
   if (mk && (sheet || !L.some(o => o.id === mk.id) || (mk.st === 'zarf' && mine))) mk = null;
-  if (!mk && !sheet && !pop && !Z.waiting() && !moving(v) && !mine) { const o = L.find(o => !mkSeen.has(o.id)); if (o) { mkSeen.add(o.id); mk = { id: o.id, st: 'zarf' }; const c = chip(o.from); Z.fly(Z.ZARF, c, $('.game'), { cls: 'mini', ms: 650, arc: 20, end: 1.6 }); } }
+  if (!yeni && !mk && !sheet && !pop && !Z.waiting() && !moving(v) && !mine) { const o = L.find(o => !mkSeen.has(o.id)); if (o) { mkSeen.add(o.id); mk = { id: o.id, st: 'zarf' }; const c = chip(o.from); Z.fly(Z.ZARF, c, $('.game'), { cls: 'mini', ms: 650, arc: 20, end: 1.6 }); } }
   k.hidden = !L.length || !!mk || Z.on(); const kh = `${Z.ZARF}${L.length > 1 ? `<b>${L.length}</b>` : ''}`; if (k._h !== kh) { k.innerHTML = kh; k._h = kh; } k.setAttribute('aria-label', `Bekleyen mektup: ${L.length}`);
   const o = mk && L.find(o => o.id === mk.id), key2 = o ? o.id + mk.st + m.cash + m.inf : ''; if (key2 === mkK) return; const same = o && mkK.startsWith(o.id + mk.st); mkK = key2; if (!same && !e.hidden && e.firstElementChild && mkOut !== 'ret') X.ghost(e.firstElementChild, { ms: mkOut ? 340 : 200, z: 30, at: mkOut === 'sonra' && !k.hidden ? k : null, to: mkOut === 'evet' ? { transform: 'translateY(-46px) scale(.94)' } : mkOut ? {} : { transform: 'scale(1.05)' } }); mkOut = ''; e.hidden = !o; perde(); if (!o) { e.innerHTML = ''; return; }
   const q = N(o.from), later = btn({ f: 'sonra' }, 'Sonra bak', 'sonra'); if (mk.st === 'zarf') { e.className = 'gel'; e.innerHTML = `${btn({ f: 'zarf' }, `${Z.ZARF}<span>${q} sana mektup yolladı</span><small>Açmak için dokun</small>`, 'zarf')}${later}`; return; }
