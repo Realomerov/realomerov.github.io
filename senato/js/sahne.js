@@ -50,6 +50,8 @@ const night = async () => { $('#bw').classList.add('gece'); await wait(650); $('
 const card = (k, back) => `<div class="kart${back ? ' ters' : ''}"><div class="yuz">${ui.icon(k)}<b>${CARDS[k].n}</b></div><div class="arka">${LAUREL}</div></div>`;
 const flip = e => { if (!e) return; e.classList.remove('ters'); an(e, [{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(0) scale(1.12)', offset: .7 }, { transform: 'none' }], { duration: 520 }); };
 const nm = id => Ben(id) ? 'Sen' : ui.N(id);
+// Hazineden çıkan para; kalanı yalnızca hazineyi görebilen (konsül ve ortağı) okur.
+const cikan = n => `<br>Hazineden <b class="no2">−${n}</b>${ui.V().treasury != null ? `, kalan <b>${ui.V().treasury}</b>` : ''}`;
 // Her tur dönen sahneler ilk iki turda uzun, sonra kısa.
 const kisa = () => ui.V().round > 2;
 // Aynı olay herkeste aynı süre oynar: ekrana kimin daha uzun baktığı, kimin yaptığını ele vermesin.
@@ -69,7 +71,7 @@ const S = {
   },
   async harac({ due, aid, tr, L }) {
     scene(gate(`Haraç: kişi başı <b class="hit">${due} altın</b>`)); full(aid ? .9 : 0); an($('.barbar'), [{ transform: 'translateX(-60px)', opacity: 0 }, { transform: 'translateX(6px)', opacity: 1, offset: .7 }, { transform: 'none' }], { duration: 600 }); await wait(650); shake(4); await wait(900); lid(true); await wait(250);
-    if (aid) { say(tr ? `Hazine her birinize <b class="hit">${aid}</b> verdi` : 'Hepsini <b class="hit">hazine ödedi</b>'); coins(10, $('.kasa'), $('.barbar'), { gap: 70, arc: 34, ms: 650 }); full(.4); await wait(1500); lid(false); }
+    if (aid) { say((tr ? `Hazine kişi başı <b class="hit">${aid}</b> ödedi` : 'Hepsini <b class="hit">hazine ödedi</b>') + cikan(aid * L.length)); coins(10, $('.kasa'), $('.barbar'), { gap: 70, arc: 34, ms: 650 }); full(.4); await wait(1900); lid(false); }
     else { an($('.barbar'), [{ transform: 'none' }, { transform: 'translateX(9px) rotate(5deg)', offset: .3 }, { transform: 'translateX(9px) rotate(5deg)', offset: .8 }, { transform: 'none' }], { duration: 1400 }); for (const [d, q] of [[0, '#tc'], [350, '#top']]) fly(MOTH, $('.kasa'), $(q), { cls: 'guve', delay: d, ms: 2000, arc: 60, end: 1 }); say('Hazineden <b class="no2">yardım yok!</b>'); await wait(1600); lid(false); }
     if (tr) { say(`Cebinizden <b class="no2">${tr}</b> çıktı`); L.forEach((id, i) => { coins(2, ui.chip(id), $('.barbar'), { delay: i * 70, gap: 110, arc: 10, ms: 750 }); float(ui.chip(id), '−' + tr); }); await wait(1800); }
   },
@@ -78,7 +80,7 @@ const S = {
     is.forEach((i, k) => { pulse(ui.tile(i), '#dcb878'); jump(ui.tile(i), k * 150); coins(4, ui.tile(i), $('.kasa'), { delay: k * 150, ms: 800 }); }); L.forEach(([id, n]) => float(ui.chip(id), '−' + n)); await wait(1200); full(1); jump($('.kasa')); say(`Hazineye <b class="hit">+${L.reduce((a, z) => a + z[1], 0)} altın</b>`); await wait(700); lid(false); await wait(700);
   },
   async dagit({ p, n }) {
-    const A = E.alive(ui.V()).map(q => q.id); scene(chest(`${ui.N(p)} hazineyi dağıtıyor`)); full(1); await wait(500); lid(true); await wait(200); A.forEach((id, i) => coins(4, $('.kasa'), ui.chip(id), { delay: i * 35, gap: 120, arc: 20, ms: 800 })); full(.05); await wait(850); A.forEach(id => { float(ui.chip(id), '+' + n, true); pulse(ui.chip(id), '#7fb3a6'); }); await wait(600); lid(false); await wait(800);
+    const A = E.alive(ui.V()).map(q => q.id); scene(chest(`${ui.N(p)} hazineyi dağıtıyor`)); full(1); await wait(500); lid(true); await wait(200); A.forEach((id, i) => coins(4, $('.kasa'), ui.chip(id), { delay: i * 35, gap: 120, arc: 20, ms: 800 })); full(.05); await wait(850); A.forEach(id => { float(ui.chip(id), '+' + n, true); pulse(ui.chip(id), '#7fb3a6'); }); say(`Kişi başı <b class="hit">+${n}</b>${cikan(n * A.length)}`); await wait(1300); lid(false); await wait(800);
   },
   async eyalet({ g, o, is }) {
     is.forEach((i, k) => { ui.tile(i).classList.add('zafer'); an(ui.tile(i), [{ transform: 'none' }, { transform: 'scale(1.6)' }, { transform: 'none' }], { duration: 420, delay: k * 200 }); }); $(`.pl[data-g="${g}"]`)?.classList.add('zafer'); scene(`<div class="celenk">${LAUREL}</div><p class="soz buyuk">${PROV[g].n}</p><p class="soz">${ui.N(o)} eyaleti tamamladı</p>`); await wait(700);

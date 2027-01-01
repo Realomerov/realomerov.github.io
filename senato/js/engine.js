@@ -168,7 +168,7 @@ function startRound(s) {
   }
   // Hazine, içindekinin en çok yarısıyla haraca yardım eder: konsül çaldıysa eksik kalan herkesin cebinden çıkar.
   const due = tribute(s.round), A = alive(s), aid = due ? Math.min(due, Math.floor(s.treasury / 2 / A.length / 5) * 5) : 0, tr = due - aid; s.treasury -= aid * A.length; if (due) show(s, 'harac', { due, aid, tr, L: A.map(p => p.id) });
-  if (aid) { const t = `Barbarlar kapıda! Haraç kişi başı ${due} altın: ${tr ? `${aid} altınını hazine, ${tr} altınını siz ödediniz.` : 'tamamını hazine ödedi.'}`; log(s, t); tellAll(s, t); }
+  if (aid) { const t = `Barbarlar kapıda! Haraç kişi başı ${due} altın: ${tr ? `${aid} altınını hazine, ${tr} altınını siz ödediniz.` : 'tamamını hazine ödedi.'}`; log(s, `${t} Hazineden toplam ${aid * A.length} altın çıktı.`); tellAll(s, t); }
   if (tr && !aid) { log(s, `Barbarlar kapıda, hazine yardım edemedi! Herkes ${tr} altın haraç ödüyor.`); tellAll(s, `Barbarlar kapıda, hazine yardım edemedi! Herkes cebinden ${tr} altın haraç ödedi.`); }
   if (tr) { for (const p of alive(s).sort((a, b) => net(s, a) - net(s, b))) if (alive(s).length > 1) charge(s, p, tr, null, true); }
   for (const p of s.players) { if (p.dead && p.cards.length) { s.deck = shuffle([...s.deck, ...p.cards]); p.cards = []; } p.held = goalNow(s, p) && p.lent !== s.round - 1; }
@@ -319,7 +319,7 @@ function doPresent(s, p, a) {
   }
   if (a.a !== 'law' || !s.lawOpts.includes(a.k)) return 'Bir yasa seç.';
   const L = LAWS[a.k]; if (L.t === 'prov' && !PROV[a.x]) return 'Bir eyalet seç.'; if (L.t === 'player' && (!P(s, a.x) || P(s, a.x).dead)) return 'Bir oyuncu seç.';
-  if (a.t === 'share') { const A = alive(s), n = Math.floor(s.treasury / A.length / 5) * 5; if (n < 25) return 'Dağıtmak için hazinede kişi başı en az 25 altın olmalı.'; A.forEach(q => { q.cash += n; tell(q, `Konsül hazineyi dağıttı: +${n} altın.`); }); s.treasury -= n * A.length; show(s, 'dagit', { p: p.id, n }); log(s, `Konsül ${p.name} hazineyi dağıttı: kişi başı ${n} altın.`); }
+  if (a.t === 'share') { const A = alive(s), n = Math.floor(s.treasury / A.length / 5) * 5; if (n < 25) return 'Dağıtmak için hazinede kişi başı en az 25 altın olmalı.'; A.forEach(q => { q.cash += n; tell(q, `Konsül hazineyi dağıttı: +${n} altın.`); }); s.treasury -= n * A.length; show(s, 'dagit', { p: p.id, n }); log(s, `Konsül ${p.name} hazineyi dağıttı: kişi başı ${n} altın, toplam ${n * A.length}.`); }
   else if (a.t === 'steal') { const n = r5(s.treasury / 2); p.cash += n; s.treasury -= n; s.loot.n += n; if (n) { tell(p, `Hazineden ${n} altın çaldın. Sonraki konsül bunu defterde görecek.`); secret(s, `Konsül ${p.name} hazineden ${n} altın çaldı.`); } }
   else if (a.t === 'pot') { // Ortak kasaya kaçırmak: para ortaklığın, suç konsülün.
     const x = pactOf(s, p.id), n = r5(s.treasury / 2); if (!x) return 'Ortağın yok.'; x.pot += n; s.treasury -= n; s.loot.n += n;

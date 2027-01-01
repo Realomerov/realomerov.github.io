@@ -22,7 +22,7 @@ export const T = [
   O, E, C('M', 'Memphis', 'MEM'), E, L('Faros Limanı', 'FAR'), C('M', 'Teb', 'TEB'), O, E, C('M', 'İskenderiye', 'İSK'),
 ];
 export const CARDS = {
-  hancer: { n: 'Hançer', q: 8, d: 'Gece birine at. Aynı kişiye 2 hançer gelirse 1 kalbi ve 4 itibarı gider. 3 hançer 2 kalp götürür. İki kişi kaldıysanız tek hançer yeter.', s: 'Küçük, sessiz ve çok ikna edici.' },
+  hancer: { n: 'Hançer', q: 10, d: 'Gece birine at. Aynı kişiye 2 hançer gelirse 1 kalbi ve 4 itibarı gider. 3 hançer 2 kalp götürür. İki kişi kaldıysanız tek hançer yeter.', s: 'Küçük, sessiz ve çok ikna edici.' },
   casus: { n: 'Casus', q: 4, d: 'Sıranda birinin parasını ve kartlarını, oylamada birinin oyunu gör.', s: 'Duvarların kulağı var, maaşını sen ödüyorsun.' },
   sabotaj: { n: 'Sabotaj', q: 3, d: 'Gece bir şehri vur: gelecek tur gelir ve vergi getirmez. Kimin yaptığı bilinmez.', s: 'Lamba devrilmiş. Yine.' },
   veto: { n: 'Veto', q: 2, d: 'Geçen yasayı iptal et.', s: 'Latincesi kısa: istemiyorum.' },
